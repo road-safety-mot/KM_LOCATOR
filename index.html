@@ -1,688 +1,1270 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>موقع العلامة الكيلومترية</title>
-<style>
-  :root{--bg:#f6f7f9;--card:#fff;--ink:#1b2430;--mute:#667085;--line:#e3e7ee;--accent:#0b6e4f;--accent-ink:#fff;--warn:#b54708;--pt:#d92d20;--mapbg:#eef1f5;}
-  @media (prefers-color-scheme:dark){:root{--bg:#10151c;--card:#182029;--ink:#e8edf3;--mute:#9aa7b6;--line:#2a3542;--accent:#2fb386;--accent-ink:#06261b;--warn:#f79009;--pt:#f97066;--mapbg:#0c1117;}}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
-  main{max-width:820px;margin:0 auto;padding:16px}
-  h1{font-size:1.35rem;margin:8px 0 14px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-  .card h2{font-size:1rem;margin:0 0 10px}
-  label.file{display:block;border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;cursor:pointer;color:var(--mute)}
-  label.file:hover,label.file.drag{border-color:var(--accent);color:var(--ink)}
-  input[type=file]{display:none}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  @media (max-width:520px){.grid{grid-template-columns:1fr}}
-  .f label{display:block;font-size:.85rem;color:var(--mute);margin-bottom:3px}
-  input[type=text],input[type=number],select,textarea{width:100%;font:inherit;font-size:1.02rem;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-  input[dir=ltr]{direction:ltr;text-align:left}
-  textarea{min-height:170px;resize:vertical;line-height:1.7}
-  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
-  button,a.btn{font:inherit;padding:11px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
-  button.primary,a.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-  button:disabled{opacity:.5;cursor:not-allowed}
-  button.link{border:0;background:none;color:var(--mute);padding:4px 0;text-decoration:underline;font-size:.88rem}
-  .tabs{display:flex;gap:6px;margin-bottom:12px}
-  .tabs button{flex:1}
-  .tabs button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-  .status{font-size:.92rem;color:var(--mute);margin-top:8px}
-  .status.ok{color:var(--accent)} .status.err{color:var(--warn)}
-  .big{font-size:2.3rem;font-weight:700;margin:2px 0}
-  .big .lbl{font-size:1.2rem;font-weight:600;color:var(--mute)}
-  .sub{font-size:1.05rem;font-weight:600}
-  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.95rem;margin-top:8px}
-  .kv span:nth-child(odd){color:var(--mute)}
-  .kv span:nth-child(even){unicode-bidi:plaintext}
-  .warn{color:var(--warn);font-weight:600;margin-top:8px}
-  .hint{font-size:.85rem;color:var(--mute);margin-top:6px}
-  details{margin-top:10px;font-size:.9rem} summary{cursor:pointer;color:var(--mute)}
-  .mapwrap{position:relative}
-  canvas#map{width:100%;height:380px;display:block;border-radius:10px;border:1px solid var(--line);background:var(--mapbg);touch-action:none;cursor:grab}
-  canvas#map:active{cursor:grabbing}
-  .zoom{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-  .zoom button{width:38px;height:38px;padding:0;font-size:1.3rem;line-height:1;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-  .zoom button.txt{width:auto;padding:0 10px;font-size:.8rem}
-  #pop{position:absolute;z-index:5;min-width:225px;max-width:300px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:22px 12px 10px;box-shadow:0 4px 14px rgba(0,0,0,.3);font-size:.92rem}
-  #pop .x{position:absolute;top:0;left:4px;border:0;background:none;padding:2px 8px;font-size:1.3rem;color:var(--mute);line-height:1.2}
-  #pop .r{display:flex;justify-content:space-between;gap:14px;padding:1px 0}
-  #pop .r .k{color:var(--mute);white-space:nowrap}
-  #pop .r b{unicode-bidi:plaintext;text-align:left}
-  #pop button.rep{margin-top:8px;width:100%;padding:7px;font-size:.9rem}
-  .chip{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-  .chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
-  [hidden]{display:none!important}
-</style>
-</head>
-<body>
-<main>
-  <h1>📍 موقع العلامة الكيلومترية</h1>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>راصد العلامات الكيلومترية - منطقة تبوك</title>
 
-  <div class="card">
-    <h2>ملف العلامات (Excel)</h2>
-    <label class="file" id="drop">
-      <input type="file" id="file" accept=".xlsx,.xls,.csv">
-      اضغط لاختيار ملف Excel أو اسحبه هنا
-    </label>
-    <div class="hint">الصف الأول عناوين الأعمدة: رقم الطريق، الاتجاه، العلامة الكيلومترية، خط العرض، خط الطول. الملف يُقرأ داخل جهازك ولا يُرفع لأي مكان، ويُحفظ في متصفحك لتجده في المرة القادمة.</div>
-    <div class="status" id="fileStatus">لم يتم تحميل ملف بعد.</div>
-    <div class="row"><button id="demo" type="button">جرّب ببيانات تجريبية</button><button id="forget" type="button" class="link" hidden>حذف الملف المحفوظ في هذا المتصفح</button></div>
+    <!-- خط Cairo للواجهة العربية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
-    <details id="mapDet" hidden>
-      <summary>الأعمدة والوحدة (عدّلها إذا لم يتعرف عليها)</summary>
-      <div class="grid" style="margin-top:8px">
-        <div class="f"><label for="mRoad">رقم الطريق</label><select id="mRoad"></select></div>
-        <div class="f"><label for="mName">اسم الطريق (اختياري)</label><select id="mName"></select></div>
-        <div class="f"><label for="mDir">الاتجاه</label><select id="mDir"></select></div>
-        <div class="f"><label for="mKm">العلامة الكيلومترية</label><select id="mKm"></select></div>
-        <div class="f"><label for="mLat">خط العرض (Latitude)</label><select id="mLat"></select></div>
-        <div class="f"><label for="mLon">خط الطول (Longitude)</label><select id="mLon"></select></div>
-        <div class="f"><label for="mUnit">رقم العلامة بالـ</label>
-          <select id="mUnit"><option value="km">كيلومتر (مثل 2200)</option><option value="m">متر (مثل 2200 = 2.2 كم)</option></select></div>
-        <div class="f" id="sheetBox" hidden><label for="mSheet">الورقة (Sheet)</label><select id="mSheet"></select></div>
-      </div>
-    </details>
-  </div>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
 
-  <div class="tabs">
-    <button type="button" id="tabB" class="on">من إحداثياتي</button>
-    <button type="button" id="tabA">من العلامة + المسافة</button>
-  </div>
+    <!-- Leaflet.js للخرائط -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-  <div class="card" id="panelB">
-    <div class="f"><label for="coord">إحداثياتك (خط العرض ثم الطول)</label>
-      <input type="text" id="coord" dir="ltr" placeholder="الصق الإحداثيات هنا ثم Enter — مثال: 28.3835, 36.5662" autocomplete="off"></div>
-    <div class="hint">الصقها كما تنسخها من خرائط قوقل. يحددك على أقرب طريق تلقائياً، وإذا انعكس الترتيب يصححه.</div>
-    <div class="row"><button class="primary" id="goB" type="button" disabled>أين أنا على الطريق؟</button></div>
-    <div class="status" id="msgB"></div>
-  </div>
+    <!-- SheetJS لقراءة وتوليد ملفات Excel و CSV -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
-  <div class="card" id="panelA" hidden>
-    <div class="grid">
-      <div class="f"><label for="road">رقم الطريق</label><select id="road"></select></div>
-      <div class="f" id="dirBox"><label for="dir">الاتجاه</label><select id="dir"></select></div>
-      <div class="f"><label for="mk">العلامة</label><input type="text" id="mk" dir="ltr" inputmode="decimal" list="mkList" placeholder="مثال: 2200" autocomplete="off"><datalist id="mkList"></datalist></div>
-      <div class="f"><label for="off">المسافة (متر)</label>
-        <div style="display:flex;gap:6px"><input type="number" id="off" dir="ltr" inputmode="decimal" min="0" value="0" style="flex:1"><select id="side" style="width:auto"><option value="1">بعد العلامة</option><option value="-1">قبل العلامة</option></select></div></div>
-    </div>
-    <div class="row"><button class="primary" id="goA" type="button" disabled>حدّد الموقع</button></div>
-    <div class="status" id="msgA"></div>
-  </div>
+    <!-- JSZip لفك ضغط ملفات KMZ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
-  <div class="card" id="mapCard">
-    <div class="mapwrap">
-      <canvas id="map" aria-label="خريطة العلامات"></canvas>
-      <div class="zoom">
-        <button type="button" id="zin" aria-label="تكبير">+</button>
-        <button type="button" id="zout" aria-label="تصغير">−</button>
-        <button type="button" id="zall" class="txt">الكل</button>
-        <button type="button" id="lay" class="txt">قمر صناعي</button>
-      </div>
-      <div id="pop" hidden></div>
-    </div>
-    <div class="hint" id="mapHint">اضغط على أي نقطة (علامة كيلومترية) لمعرفة رقم الطريق واسمه ورقم العلامة.</div>
-    <div class="hint" id="tileNote" hidden>⚠ صور الخريطة (الشوارع والقمر الصناعي) لا تُحمَّل داخل هذا العرض. افتح ملف الصفحة في متصفحك أو من موقع خاص بك لتظهر الخريطة الحقيقية خلف النقاط.</div>
-  </div>
-
-  <div class="card" id="result" hidden>
-    <div class="sub" id="rTitle"></div>
-    <div class="big"><span class="lbl">كم</span> <bdi dir="ltr" id="rChain"></bdi></div>
-    <div class="kv" id="rKv"></div>
-    <div class="warn" id="rWarn" hidden></div>
-    <div class="row"><a class="btn" id="gmap" href="#" target="_blank" rel="noopener">فتح في خرائط قوقل</a></div>
-
-    <h2 style="margin-top:16px">التقرير (يمكنك تعديله)</h2>
-    <textarea id="report"></textarea>
-    <div class="row">
-      <button class="primary" id="copy" type="button">نسخ التقرير</button>
-      <a class="btn" id="wa" href="#" target="_blank" rel="noopener">إرسال عبر واتساب</a>
-    </div>
-    <div class="status" id="copyMsg"></div>
-  </div>
-</main>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>
-// ==CORE-START==
-var LRM='‎';
-function toLatin(s){return String(s).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/٫/g,'.').replace(/،/g,',');}
-function parseNum(v){
-  if(typeof v==='number') return isFinite(v)?v:null;
-  if(v==null) return null;
-  var m=toLatin(v).replace(',','.').match(/-?\d+(?:\.\d+)?/);
-  return m?parseFloat(m[0]):null;
-}
-function parseMarkerCell(v){
-  if(typeof v==='number') return isFinite(v)?{v:v,plus:false}:null;
-  if(v==null) return null;
-  var s=toLatin(v);
-  var m=s.match(/(\d+)\s*\+\s*(\d{1,3})(?!\d)/);
-  if(m) return {v:parseInt(m[1],10)+parseInt(m[2],10)/1000,plus:true};
-  m=s.match(/\d+(?:\.\d+)?/);
-  return m?{v:parseFloat(m[0]),plus:false}:null;
-}
-function median(a){if(!a.length)return 0;a=a.slice().sort(function(x,y){return x-y});var n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;}
-function detectCols(headers){
-  var h=headers.map(function(x){return String(x==null?'':x).trim().toLowerCase()}), used={};
-  function pick(re){for(var i=0;i<h.length;i++){if(!used[i]&&re.test(h[i])){used[i]=1;return i;}}return -1;}
-  var lat=pick(/lat|عرض/), lon=pick(/lon|lng|طول/), name=pick(/اسم|name/), road=pick(/road|route|طريق/),
-      dir=pick(/direction|dir|اتجاه|إتجاه/), km=pick(/علامة|كيلو|km|chain|marker|station|كم/);
-  return {road:road,name:name,dir:dir,km:km,lat:lat,lon:lon};
-}
-function buildRows(aoa,map,unit){
-  var raw=[],skipped=0;
-  for(var i=1;i<aoa.length;i++){
-    var r=aoa[i];
-    if(!r||r.every(function(c){return c===''||c==null})) continue;
-    var mk=map.km>=0?parseMarkerCell(r[map.km]):null;
-    var la=map.lat>=0?parseNum(r[map.lat]):null, lo=map.lon>=0?parseNum(r[map.lon]):null;
-    if(!mk||la===null||lo===null){skipped++;continue;}
-    raw.push({road:map.road>=0?String(r[map.road]).trim():'',name:map.name>=0?String(r[map.name]).trim():'',dir:map.dir>=0?String(r[map.dir]).trim():'',mk:mk,lat:la,lon:lo});
-  }
-  var swapped=false;
-  if(raw.length){
-    var ma=median(raw.map(function(x){return Math.abs(x.lat)})), mo=median(raw.map(function(x){return Math.abs(x.lon)}));
-    if(ma>90&&mo<=90){swapped=true;raw.forEach(function(x){var t=x.lat;x.lat=x.lon;x.lon=t;});}
-  }
-  var rows=[];
-  raw.forEach(function(x){
-    if(Math.abs(x.lat)>90||Math.abs(x.lon)>180){skipped++;return;}
-    rows.push({road:x.road,name:x.name,dir:x.dir,lat:x.lat,lon:x.lon,v:(x.mk.plus&&unit==='m')?x.mk.v*1000:x.mk.v});
-  });
-  return {rows:rows,skipped:skipped,swapped:swapped};
-}
-function buildGroups(rows){
-  var g={};
-  rows.forEach(function(r){var k=r.road+'\u0001'+r.dir;(g[k]=g[k]||{road:r.road,dir:r.dir,pts:[]}).pts.push(r);});
-  Object.keys(g).forEach(function(k){
-    var p=g[k].pts.sort(function(a,b){return a.v-b.v}), u=[];
-    p.forEach(function(x){if(!u.length||Math.abs(u[u.length-1].v-x.v)>1e-9)u.push(x);});
-    g[k].pts=u;
-  });
-  return g;
-}
-function detectUnit(groups){
-  var d=[];
-  Object.keys(groups).forEach(function(k){var p=groups[k].pts;for(var i=1;i<p.length;i++){var x=p[i].v-p[i-1].v;if(x>0)d.push(x);}});
-  return median(d)>=50?'m':'km';
-}
-function pad3(n){return ('00'+n).slice(-3);}
-// الصيغة: كم + م  (مثل 5+500 = 5 كم و500 م). علامات LRM تمنع قلب الأرقام داخل النص العربي.
-function fmtChain(K,unit){
-  var Kkm=unit==='km'?K:K/1000, km=Math.floor(Kkm+1e-9), m=Math.round((Kkm-km)*1000);
-  if(m>=1000){km++;m=0;}
-  return {main:LRM+km+'+'+pad3(m)+LRM, alt:unit==='km'?(LRM+Kkm.toFixed(3)+LRM+' كم'):(LRM+Math.round(K)+LRM+' م')};
-}
-function locateByMarker(group,M,offsetM,unitM){
-  var p=group.pts, i0=-1;
-  for(var i=0;i<p.length;i++){if(Math.abs(p[i].v-M)<1e-9){i0=i;break;}}
-  if(i0<0) return {error:'العلامة '+M+' غير موجودة في هذا الطريق/الاتجاه. المتوفر من '+p[0].v+' إلى '+p[p.length-1].v+'.'};
-  var K=M+offsetM/unitM;
-  if(K<p[0].v-1e-9||K>p[p.length-1].v+1e-9) return {error:'الموقع خارج نطاق العلامات المسجلة لهذا الطريق.'};
-  for(var j=0;j<p.length;j++){
-    if(Math.abs(p[j].v-K)<1e-9) return {lat:p[j].lat,lon:p[j].lon,K:K,a:p[j],b:p[j],t:0,gap:0};
-    if(j<p.length-1&&p[j].v<K&&K<p[j+1].v){
-      var a=p[j],b=p[j+1],t=(K-a.v)/(b.v-a.v);
-      return {lat:a.lat+t*(b.lat-a.lat),lon:a.lon+t*(b.lon-a.lon),K:K,a:a,b:b,t:t,gap:b.v-a.v};
-    }
-  }
-  return {error:'تعذر تحديد الموقع.'};
-}
-function projXY(lat,lon,lat0){return {x:lon*Math.cos(lat0*Math.PI/180)*111320,y:lat*110574};}
-function distM(lat1,lon1,lat2,lon2){
-  var R=6371008.8,r=Math.PI/180,dLa=(lat2-lat1)*r,dLo=(lon2-lon1)*r;
-  var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
-  return 2*R*Math.asin(Math.sqrt(a));
-}
-function locateByCoord(groups,lat,lon,unitM){
-  var res=[];
-  Object.keys(groups).forEach(function(k){
-    var g=groups[k],p=g.pts,best=null;
-    var P=projXY(lat,lon,lat);
-    for(var i=0;i<p.length-1;i++){
-      var a=p[i],b=p[i+1];
-      if((b.v-a.v)*unitM>20000) continue;
-      var A=projXY(a.lat,a.lon,lat),B=projXY(b.lat,b.lon,lat),dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy;
-      var t=L2?((P.x-A.x)*dx+(P.y-A.y)*dy)/L2:0; t=Math.max(0,Math.min(1,t));
-      var d=Math.hypot(P.x-(A.x+t*dx),P.y-(A.y+t*dy));
-      if(!best||d<best.dist) best={g:g,a:a,b:b,t:t,dist:d,K:a.v+t*(b.v-a.v),gap:b.v-a.v};
-    }
-    if(best) res.push(best);
-  });
-  res.sort(function(x,y){return x.dist-y.dist});
-  return res;
-}
-// ==CORE-END==
-
-(function(){
-  var $=function(id){return document.getElementById(id)};
-  var S={sheets:{},aoa:[],map:{},rows:[],groups:{},unit:'km',fileName:'',demo:false};
-  var unitM=function(){return S.unit==='km'?1000:1;};
-  var KEY='kmloc.v1';
-  function strip(s){return String(s).replace(/‎/g,'');}
-
-  // ======================= الخريطة =======================
-  var COLORS=['#2563eb','#d97706','#059669','#9333ea','#dc2626','#0891b2','#db2777','#65a30d'];
-  var RE=6378137,WORLD=2*Math.PI*RE;
-  var LAYERS={
-    street:{name:'خريطة',max:19,attr:'© OpenStreetMap © CARTO',layers:[{u:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',sub:'abcd'}]},
-    sat:{name:'قمر صناعي',max:18,attr:'Esri, Maxar, Earthstar Geographics',layers:[
-      {u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'},
-      {u:'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'}]}
-  };
-  var M={cv:$('map'),ctx:null,W:300,H:380,dpr:1,cx:0,cy:0,s:0.01,has:false,fitted:false,colors:{},pt:null,pop:null,layer:'street',tiles:{},tOk:0,tErr:0,raf:0};
-  try{if(localStorage.getItem('kmloc.layer')==='sat')M.layer='sat';}catch(e){}
-  M.ctx=M.cv.getContext('2d');
-  function w2s(x,y){return [(x-M.cx)*M.s+M.W/2,(y-M.cy)*M.s+M.H/2];}
-  function s2w(px,py){return [(px-M.W/2)/M.s+M.cx,(py-M.H/2)/M.s+M.cy];}
-  function ll2w(lat,lon){var la=lat*Math.PI/180;return [RE*lon*Math.PI/180,-RE*Math.log(Math.tan(Math.PI/4+la/2))];}
-  function w2ll(x,y){return {lat:(2*Math.atan(Math.exp(-y/RE))-Math.PI/2)*180/Math.PI,lon:x/RE*180/Math.PI};}
-  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
-  function clampS(s){return Math.max(5e-6,Math.min(6,s));}
-  function sched(){if(M.raf)return;M.raf=requestAnimationFrame(function(){M.raf=0;redraw();});}
-
-  function resize(){
-    var r=M.cv.getBoundingClientRect();if(!r.width)return;
-    M.dpr=window.devicePixelRatio||1;M.W=r.width;M.H=r.height;
-    M.cv.width=Math.round(M.W*M.dpr);M.cv.height=Math.round(M.H*M.dpr);
-    M.ctx.setTransform(M.dpr,0,0,M.dpr,0,0);
-    if(M.has&&!M.fitted)fitAll();
-    redraw();
-  }
-  function setData(){
-    var rows=S.rows;M.has=rows.length>0;M.pt=null;M.pop=null;M.colors={};
-    if(!M.has){redraw();return;}
-    var roads=[];
-    rows.forEach(function(r){var w=ll2w(r.lat,r.lon);r.mx=w[0];r.my=w[1];if(roads.indexOf(r.road)<0)roads.push(r.road);});
-    roads.forEach(function(r,i){M.colors[r]=COLORS[i%COLORS.length];});
-    fitAll();redraw();
-  }
-  function fitBounds(minx,maxx,miny,maxy,pad,minSpan){
-    var w=Math.max(maxx-minx,minSpan),h=Math.max(maxy-miny,minSpan);
-    M.s=clampS(Math.min((M.W-2*pad)/w,(M.H-2*pad)/h));
-    M.cx=(minx+maxx)/2;M.cy=(miny+maxy)/2;M.fitted=true;
-  }
-  function fitAll(){
-    var xs=S.rows.map(function(r){return r.mx}),ys=S.rows.map(function(r){return r.my});
-    if(!xs.length)return;
-    fitBounds(Math.min.apply(null,xs),Math.max.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,ys),30,600);
-  }
-  function zoomAt(px,py,f){
-    var w=s2w(px,py);M.s=clampS(M.s*f);M.cx=w[0]-(px-M.W/2)/M.s;M.cy=w[1]-(py-M.H/2)/M.s;redraw();
-  }
-  function halo(c,txt,x,y,bg){c.strokeStyle=bg;c.lineWidth=3;c.lineJoin='round';c.strokeText(txt,x,y);c.fillText(txt,x,y);}
-
-  // ---- صور الخريطة (تعمل عند فتح الصفحة في المتصفح مباشرة) ----
-  function getTile(url){
-    var t=M.tiles[url];if(t)return t;
-    t=M.tiles[url]={img:new Image(),ok:false};
-    t.img.onload=function(){t.ok=true;M.tOk++;$('tileNote').hidden=true;sched();};
-    t.img.onerror=function(){M.tErr++;if(M.tErr>=4&&M.tOk===0)$('tileNote').hidden=false;};
-    t.img.src=url;
-    var keys=Object.keys(M.tiles);if(keys.length>600)delete M.tiles[keys[0]];
-    return t;
-  }
-  function drawTiles(c){
-    var L=LAYERS[M.layer];
-    var z=Math.round(Math.log2(M.s*WORLD/256));z=Math.max(0,Math.min(L.max,z));
-    var n=Math.pow(2,z),tw=WORLD/n,ts=tw*M.s;
-    var tl=s2w(0,0),br=s2w(M.W,M.H);
-    var x0=Math.floor((tl[0]+WORLD/2)/tw),x1=Math.floor((br[0]+WORLD/2)/tw),y0=Math.floor((tl[1]+WORLD/2)/tw),y1=Math.floor((br[1]+WORLD/2)/tw);
-    if((x1-x0+1)*(y1-y0+1)>80)return;
-    L.layers.forEach(function(ly){
-      for(var ty=y0;ty<=y1;ty++){
-        if(ty<0||ty>=n)continue;
-        for(var tx=x0;tx<=x1;tx++){
-          var wx=((tx%n)+n)%n;
-          var url=ly.u.replace('{z}',z).replace('{x}',wx).replace('{y}',ty).replace('{s}',ly.sub?ly.sub.charAt((wx+ty)%ly.sub.length):'');
-          var t=getTile(url);
-          if(t.ok){var o=w2s(-WORLD/2+tx*tw,-WORLD/2+ty*tw);c.drawImage(t.img,o[0],o[1],ts+0.6,ts+0.6);}
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
         }
-      }
-    });
-  }
+        #map {
+            height: 320px;
+            width: 100%;
+            z-index: 1;
+        }
+        @media (min-width: 768px) {
+            #map {
+                height: 380px;
+            }
+        }
+        .leaflet-popup-content-wrapper {
+            font-family: 'Cairo', sans-serif;
+            border-radius: 12px;
+        }
+        .gps-pulse {
+            animation: pulse-ring 1.6s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
 
-  function redraw(){
-    var c=M.ctx,W=M.W,H=M.H,bg=css('--mapbg')||'#eef1f5',ink=css('--ink')||'#111',pt=css('--pt')||'#d92d20';
-    c.setTransform(M.dpr,0,0,M.dpr,0,0);
-    c.clearRect(0,0,W,H);c.fillStyle=bg;c.fillRect(0,0,W,H);
-    c.direction='ltr';
-    if(!M.has){
-      c.fillStyle=css('--mute')||'#777';c.font='15px system-ui,sans-serif';c.textAlign='center';c.direction='rtl';
-      c.fillText('حمّل ملف Excel لتظهر النقاط هنا',W/2,H/2);positionPop();return;
-    }
-    drawTiles(c);
-    // نقاط العلامات فقط (بدون خطوط بينها)، لون لكل طريق
-    var rad=M.s*1000<8?3.5:5.5;
-    S.rows.forEach(function(r){
-      var s=w2s(r.mx,r.my);if(s[0]<-10||s[0]>W+10||s[1]<-10||s[1]>H+10)return;
-      c.beginPath();c.arc(s[0],s[1],rad,0,6.283);c.fillStyle=M.colors[r.road]||COLORS[0];c.fill();
-      c.lineWidth=2;c.strokeStyle='#fff';c.stroke();
-    });
-    if(M.pt){
-      var w=ll2w(M.pt.lat,M.pt.lon),s=w2s(w[0],w[1]);
-      c.beginPath();c.arc(s[0],s[1],15,0,6.283);c.fillStyle=pt;c.globalAlpha=.25;c.fill();c.globalAlpha=1;
-      c.beginPath();c.arc(s[0],s[1],7,0,6.283);c.fillStyle=pt;c.fill();c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke();
-    }
-    // مقياس الرسم (متر حقيقي)
-    var lat=w2ll(M.cx,M.cy).lat,ppm=M.s/Math.cos(lat*Math.PI/180);
-    var nice=[10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000],m=nice[0];
-    nice.forEach(function(v){if(v*ppm<=110)m=v;});
-    var bx=12,by=H-14;
-    c.beginPath();c.moveTo(bx,by);c.lineTo(bx+m*ppm,by);c.lineWidth=3;c.strokeStyle=M.layer==='sat'&&M.tOk?'#fff':ink;c.stroke();
-    c.font='11px system-ui,sans-serif';c.textAlign='left';c.fillStyle=ink;halo(c,m>=1000?(m/1000)+' km':m+' m',bx,by-6,bg);
-    if(M.tOk>0){c.textAlign='right';c.fillStyle=ink;halo(c,LAYERS[M.layer].attr,W-6,H-5,bg);}
-    positionPop();
-  }
+    <!-- الشريط العلوي -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-lg border-b border-slate-800">
+        <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-emerald-500 text-slate-950 p-2 rounded-xl shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight">راصد العلامات الكيلومترية</h1>
+                    <p class="text-[11px] text-slate-400 font-semibold">مهندسو السلامة المرورية والطرق - تبوك</p>
+                </div>
+            </div>
 
-  // ---- النافذة الصغيرة عند الضغط على نقطة ----
-  function closePop(){M.pop=null;$('pop').hidden=true;}
-  function positionPop(){
-    var el=$('pop');
-    if(!M.pop){el.hidden=true;return;}
-    var w=ll2w(M.pop.lat,M.pop.lon),s=w2s(w[0],w[1]);
-    el.hidden=false;
-    el.style.left=Math.max(115,Math.min(M.W-115,s[0]))+'px';
-    if(s[1]<150){el.style.top=(s[1]+18)+'px';el.style.transform='translate(-50%,0)';}
-    else{el.style.top=(s[1]-16)+'px';el.style.transform='translate(-50%,-100%)';}
-  }
-  function openPop(info,onReport){
-    var el=$('pop');el.innerHTML='';
-    var x=document.createElement('button');x.type='button';x.className='x';x.textContent='×';x.setAttribute('aria-label','إغلاق');
-    x.addEventListener('click',function(){closePop();M.pt=null;redraw();});
-    el.appendChild(x);
-    var rows=[['رقم الطريق',info.road||'—']];
-    if(info.name)rows.push(['اسم الطريق',info.name]);
-    if(info.dir)rows.push(['الاتجاه',info.dir]);
-    rows.push(['العلامة الكيلومترية','كم '+fmtChain(info.K,S.unit).main]);
-    rows.forEach(function(p){
-      var d=document.createElement('div');d.className='r';
-      var a=document.createElement('span');a.textContent=p[0];a.className='k';
-      var b=document.createElement('b');b.textContent=p[1];if(p[0]==='العلامة الكيلومترية')b.style.whiteSpace='nowrap';
-      d.appendChild(a);d.appendChild(b);el.appendChild(d);
-    });
-    if(onReport){
-      var bt=document.createElement('button');bt.type='button';bt.className='rep primary';bt.textContent='عرض التقرير';
-      bt.addEventListener('click',onReport);el.appendChild(bt);
-    }
-    M.pop={lat:info.lat,lon:info.lon};
-  }
-  M.setPoint=function(info,zoom,onReport){
-    M.pt={lat:info.lat,lon:info.lon};
-    if(zoom){
-      var pts=[ll2w(info.lat,info.lon)];
-      if(info.a&&info.b){pts.push([info.a.mx,info.a.my]);pts.push([info.b.mx,info.b.my]);}
-      var xs=pts.map(function(p){return p[0]}),ys=pts.map(function(p){return p[1]});
-      fitBounds(Math.min.apply(null,xs),Math.max.apply(null,xs),Math.min.apply(null,ys),Math.max.apply(null,ys),70,700);
-    }
-    openPop(info,onReport);
-    redraw();
-  };
+            <!-- زر فتح نافذة إدارة المسارات -->
+            <button id="openRoutesModalBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-md">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                </svg>
+                <span id="routesBtnLabel">المسارات (1)</span>
+            </button>
+        </div>
+    </header>
 
-  // لمس وتحريك وتكبير
-  (function(){
-    var cv=M.cv,ptrs={},moved=0,downT=0,pinch=0;
-    function pos(e){var r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
-    function cnt(){return Object.keys(ptrs).length;}
-    function pd(){var k=Object.keys(ptrs);return Math.hypot(ptrs[k[0]][0]-ptrs[k[1]][0],ptrs[k[0]][1]-ptrs[k[1]][1]);}
-    cv.addEventListener('pointerdown',function(e){
-      try{cv.setPointerCapture(e.pointerId);}catch(x){}
-      ptrs[e.pointerId]=pos(e);moved=0;downT=Date.now();if(cnt()===2)pinch=pd();
-    });
-    cv.addEventListener('pointermove',function(e){
-      if(!ptrs[e.pointerId])return;
-      var p=pos(e),old=ptrs[e.pointerId];
-      if(cnt()===1){var dx=p[0]-old[0],dy=p[1]-old[1];moved+=Math.abs(dx)+Math.abs(dy);M.cx-=dx/M.s;M.cy-=dy/M.s;ptrs[e.pointerId]=p;sched();}
-      else if(cnt()===2){
-        ptrs[e.pointerId]=p;var d=pd(),k=Object.keys(ptrs),mx=(ptrs[k[0]][0]+ptrs[k[1]][0])/2,my=(ptrs[k[0]][1]+ptrs[k[1]][1])/2;
-        if(pinch>0)zoomAt(mx,my,d/pinch);pinch=d;moved+=10;
-      }
-    });
-    function up(e){
-      if(!ptrs[e.pointerId])return;
-      var wasOne=cnt()===1,p=ptrs[e.pointerId];
-      delete ptrs[e.pointerId];pinch=0;
-      if(e.type==='pointerup'&&wasOne&&moved<6&&Date.now()-downT<700)tap(p[0],p[1]);
-    }
-    cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-    cv.addEventListener('wheel',function(e){e.preventDefault();var p=pos(e);zoomAt(p[0],p[1],Math.exp(-e.deltaY*0.0015));},{passive:false});
-    $('zin').addEventListener('click',function(){zoomAt(M.W/2,M.H/2,1.6);});
-    $('zout').addEventListener('click',function(){zoomAt(M.W/2,M.H/2,1/1.6);});
-    $('zall').addEventListener('click',function(){if(M.has){fitAll();redraw();}});
-    function lab(){$('lay').textContent=M.layer==='sat'?'خريطة':'قمر صناعي';}
-    $('lay').addEventListener('click',function(){M.layer=M.layer==='sat'?'street':'sat';try{localStorage.setItem('kmloc.layer',M.layer);}catch(e){}lab();redraw();});
-    lab();
-  })();
-  if(window.ResizeObserver){new ResizeObserver(resize).observe(M.cv);}
-  window.addEventListener('resize',resize);
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-2xl w-full mx-auto px-3 sm:px-4 py-4 space-y-4 flex-1">
 
-  // الضغط على نقطة (علامة): رقم الطريق + الاسم + الكيلومتر
-  function tap(px,py){
-    if(!M.has)return;
-    var best=null,bd=1e9;
-    S.rows.forEach(function(r){var s=w2s(r.mx,r.my),d=Math.hypot(s[0]-px,s[1]-py);if(d<bd){bd=d;best=r;}});
-    if(!best||bd>30){closePop();M.pt=null;redraw();return;}
-    var info={road:best.road,name:best.name||'',dir:best.dir,K:best.v,a:best,b:best,t:0,gap:0,lat:best.lat,lon:best.lon,zoom:false,
-      lines:[['الموقع','علامة كيلومترية محددة من الخريطة']],reportLines:['(علامة محددة من الخريطة)']};
-    M.setPoint(info,false,function(){fillResult(info);$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});});
-  }
+        <!-- بطاقة الخريطة التفاعلية -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
+            <div id="map"></div>
 
-  // ======================= الملف =======================
-  function fillSelect(sel,headers,optional,idx){
-    sel.innerHTML='';
-    if(optional){var o=document.createElement('option');o.value='-1';o.textContent='— لا يوجد —';sel.appendChild(o);}
-    headers.forEach(function(h,i){var o=document.createElement('option');o.value=String(i);o.textContent=(String(h)||('عمود '+(i+1)));sel.appendChild(o);});
-    sel.value=String(idx>=0?idx:(optional?-1:0));
-  }
-  function setupHeaders(aoa,d){
-    var headers=(aoa[0]||[]).map(function(x){return x==null?'':x});
-    fillSelect($('mRoad'),headers,true,d.road);fillSelect($('mName'),headers,true,d.name);fillSelect($('mDir'),headers,true,d.dir);
-    fillSelect($('mKm'),headers,false,d.km);fillSelect($('mLat'),headers,false,d.lat);fillSelect($('mLon'),headers,false,d.lon);
-  }
-  function loadSheet(name){
-    S.aoa=S.sheets[name];
-    setupHeaders(S.aoa,detectCols((S.aoa[0]||[]).map(function(x){return x==null?'':x})));
-    rebuild(true);
-  }
-  function currentMap(){return {road:+$('mRoad').value,name:+$('mName').value,dir:+$('mDir').value,km:+$('mKm').value,lat:+$('mLat').value,lon:+$('mLon').value};}
-  function save(){
-    if(S.demo)return;
-    try{localStorage.setItem(KEY,JSON.stringify({aoa:S.aoa,map:S.map,unit:S.unit,name:S.fileName}));$('forget').hidden=false;}catch(e){}
-  }
-  function rebuild(autoUnit,note){
-    S.map=currentMap();
-    var r=buildRows(S.aoa,S.map,'km'),g=buildGroups(r.rows);
-    if(autoUnit){S.unit=detectUnit(g);$('mUnit').value=S.unit;}else S.unit=$('mUnit').value;
-    r=buildRows(S.aoa,S.map,S.unit);S.rows=r.rows;S.groups=buildGroups(S.rows);
-    var st=$('fileStatus'),nRoads=new Set(S.rows.map(function(x){return x.road})).size;
-    $('mapDet').hidden=false;
-    if(!S.rows.length){st.className='status err';st.textContent='⚠ لم أجد صفوفاً صالحة. تأكد من الأعمدة (افتح «الأعمدة والوحدة»).';}
-    else{
-      st.className='status ok';
-      st.textContent='✔ '+(S.fileName?S.fileName+': ':'')+'تم تحميل '+S.rows.length+' علامة'+(S.map.road>=0?' على '+nRoads+' طريق':'')+'. وحدة العلامات: '+(S.unit==='km'?'كيلومتر':'متر')+'.'+(r.swapped?' (عكست عمودي العرض والطول تلقائياً)':'')+(r.skipped?' تم تجاهل '+r.skipped+' صف غير صالح.':'')+(note||'');
-    }
-    fillRoads();$('goA').disabled=!S.rows.length;$('goB').disabled=!S.rows.length;
-    $('result').hidden=true;
-    setData();save();
-  }
-  async function handleFile(f){
-    var st=$('fileStatus');st.className='status';st.textContent='جاري القراءة...';
-    try{
-      if(typeof XLSX==='undefined')throw new Error('تعذر تحميل مكتبة Excel. تأكد من الاتصال بالإنترنت.');
-      var wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-      S.sheets={};var names=[];
-      wb.SheetNames.forEach(function(n){
-        var a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});
-        if(a.length>1){S.sheets[n]=a;names.push(n);}
-      });
-      if(!names.length)throw new Error('الملف فارغ.');
-      var sel=$('mSheet');sel.innerHTML='';
-      names.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
-      $('sheetBox').hidden=names.length<2;
-      S.demo=false;S.fileName=f.name;
-      loadSheet(names[0]);
-    }catch(e){st.className='status err';st.textContent='⚠ '+e.message;}
-  }
-  $('file').addEventListener('change',function(e){if(e.target.files[0])handleFile(e.target.files[0]);});
-  var drop=$('drop');
-  ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('drag')})});
-  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('drag')})});
-  drop.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f)handleFile(f);});
-  ['mRoad','mName','mDir','mKm','mLat','mLon','mUnit'].forEach(function(id){$(id).addEventListener('change',function(){rebuild(false);});});
-  $('mSheet').addEventListener('change',function(e){loadSheet(e.target.value);});
-  $('forget').addEventListener('click',function(){try{localStorage.removeItem(KEY);}catch(e){}$('forget').hidden=true;$('fileStatus').textContent='تم حذف الملف المحفوظ. سيبقى معروضاً حتى تُغلق الصفحة.';});
+            <!-- أزرار التحكم العائمة فوق الخريطة -->
+            <div class="absolute top-3 left-3 z-[400] flex flex-col gap-2">
+                <button id="toggleLayerBtn" type="button" class="bg-slate-900/90 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl shadow-lg border border-slate-700 backdrop-blur-xs transition active:scale-95">
+                    قمر صناعي 🛰️
+                </button>
+                <button id="zoomAllBtn" type="button" class="bg-white/95 hover:bg-white text-slate-800 text-xs font-bold px-3 py-2 rounded-xl shadow-lg border border-slate-300 backdrop-blur-xs transition active:scale-95">
+                    إظهار الكل
+                </button>
+            </div>
 
-  $('demo').addEventListener('click',function(){
-    var a=[['رقم الطريق','اسم الطريق','الاتجاه','العلامة الكيلومترية','Latitude','Longitude']];
-    for(var k=755;k<=770;k++){
-      a.push(['15','طريق الملك فهد','شمال',k,28.30+(k-755)*0.0085+Math.sin(k/3)*0.0006,36.50+(k-755)*0.0071]);
-      a.push(['40','طريق تبوك - ضباء','شرق',k,28.10+Math.sin(k/4)*0.002,36.20+(k-755)*0.0105]);
-    }
-    S.sheets={demo:a};$('sheetBox').hidden=true;S.demo=true;S.fileName='بيانات تجريبية';S.aoa=a;
-    setupHeaders(a,detectCols(a[0]));
-    rebuild(true,' (ليست بيانات حقيقية)');
-    $('road').value='15';fillDirs();$('mk').value='760';$('off').value='300';
-    $('coord').value='28.3135, 36.5150';
-  });
+            <div class="bg-slate-900 text-slate-300 text-[11px] font-semibold px-3.5 py-2 flex items-center justify-between">
+                <span>اضغط في أي مكان على الخريطة لتحديد أقرب علامة كيلومترية</span>
+                <span id="mapPointsCount" class="text-emerald-400 font-bold">6 نقاط</span>
+            </div>
+        </section>
 
-  function restore(){
-    try{
-      var j=JSON.parse(localStorage.getItem(KEY)||'null');
-      if(!j||!j.aoa||j.aoa.length<2)return;
-      S.sheets={saved:j.aoa};S.aoa=j.aoa;S.fileName=j.name||'';
-      setupHeaders(j.aoa,j.map||detectCols(j.aoa[0]));
-      $('mUnit').value=j.unit||'km';
-      rebuild(false,' (ملف محفوظ من المرة السابقة)');
-      $('forget').hidden=false;
-    }catch(e){}
-  }
+        <!-- بطاقة الإدخال ونطاق البحث -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3.5">
+            <!-- نطاق البحث -->
+            <div>
+                <label for="roadScopeSelect" class="block text-xs font-extrabold text-slate-700 mb-1.5">نطاق البحث (الطريق المستهدف)</label>
+                <select id="roadScopeSelect" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-emerald-500 transition">
+                    <option value="ALL">جميع الطرق</option>
+                </select>
+            </div>
 
-  // ======================= الإدخال =======================
-  function uniq(a){var s={},o=[];a.forEach(function(x){if(!s[x]){s[x]=1;o.push(x);}});return o;}
-  function fillRoads(){
-    var roads=uniq(S.rows.map(function(r){return r.road}));
-    var sel=$('road');sel.innerHTML='';
-    roads.forEach(function(r){var o=document.createElement('option');o.value=r;o.textContent=r||'(بدون رقم)';sel.appendChild(o);});
-    fillDirs();
-  }
-  function fillDirs(){
-    var road=$('road').value;
-    var dirs=uniq(S.rows.filter(function(r){return r.road===road}).map(function(r){return r.dir}));
-    var sel=$('dir');sel.innerHTML='';
-    dirs.forEach(function(d){var o=document.createElement('option');o.value=d;o.textContent=d||'(بدون اتجاه)';sel.appendChild(o);});
-    $('dirBox').hidden=dirs.length===1&&dirs[0]==='';
-    fillMarkerList();
-  }
-  function fillMarkerList(){
-    var g=S.groups[$('road').value+'\u0001'+$('dir').value],dl=$('mkList');dl.innerHTML='';
-    if(!g)return;
-    g.pts.slice(0,3000).forEach(function(p){var o=document.createElement('option');o.value=String(p.v);dl.appendChild(o);});
-  }
-  $('road').addEventListener('change',fillDirs);
-  $('dir').addEventListener('change',fillMarkerList);
+            <!-- زر التقاط GPS -->
+            <button id="gpsBtn" type="button" class="w-full py-3.5 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-sm rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+                <span id="gpsBtnText">موقعي الحالي (GPS)</span>
+            </button>
 
-  $('tabA').addEventListener('click',function(){tab('A');});
-  $('tabB').addEventListener('click',function(){tab('B');});
-  function tab(t){
-    $('panelA').hidden=t!=='A';$('panelB').hidden=t!=='B';
-    $('tabA').classList.toggle('on',t==='A');$('tabB').classList.toggle('on',t==='B');
-  }
+            <!-- حقل لصق الإحداثيات -->
+            <div class="space-y-2">
+                <label for="coordsInput" class="block text-xs font-extrabold text-slate-700">إحداثيات الموقع (لصق مباشر من خرائط جوجل أو واتساب)</label>
+                <div class="flex gap-2">
+                    <input id="coordsInput" type="text" dir="ltr" placeholder="28.3835, 36.5662" class="flex-1 bg-slate-50 border-2 border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 text-left focus:outline-none focus:border-emerald-500 transition">
+                    <button id="calculateBtn" type="button" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition whitespace-nowrap">
+                        تحديد العلامة الكيلومترية
+                    </button>
+                </div>
+            </div>
+        </section>
 
-  // ======================= النتيجة والتقرير =======================
-  function fillResult(info){
-    var f=fmtChain(info.K,S.unit),coords=LRM+info.lat.toFixed(6)+', '+info.lon.toFixed(6)+LRM;
-    $('rTitle').textContent='الطريق '+(info.road||'—')+(info.name?' — '+info.name:'')+(info.dir?' · الاتجاه: '+info.dir:'');
-    $('rChain').textContent=f.main;
-    var kv=[['القيمة الكاملة',f.alt],['الإحداثيات',coords]].concat(info.lines||[]);
-    var box=$('rKv');box.innerHTML='';
-    kv.forEach(function(p){var x=document.createElement('span');x.textContent=p[0];var y=document.createElement('span');y.textContent=p[1];box.appendChild(x);box.appendChild(y);});
-    var w=(info.warn||[]).slice();
-    if(info.gap*unitM()>5000)w.push('المسافة بين العلامتين '+(info.gap*unitM()/1000).toFixed(1)+' كم، قد تقل الدقة.');
-    var we=$('rWarn');we.hidden=!w.length;we.textContent=w.length?'⚠ '+w.join(' '):'';
-    var url='https://www.google.com/maps?q='+info.lat.toFixed(6)+','+info.lon.toFixed(6);
-    $('gmap').href=url;
-    var rep=['📍 تقرير موقع علامة كيلومترية','الطريق: '+(info.road||'—')];
-    if(info.name)rep.push('اسم الطريق: '+info.name);
-    if(info.dir)rep.push('الاتجاه: '+info.dir);
-    rep.push('الموقع: كم '+f.main);
-    (info.reportLines||[]).forEach(function(l){rep.push(l);});
-    rep.push('الإحداثيات: '+coords);
-    rep.push('الخريطة: '+url);
-    $('report').value=rep.join('\n');updWa();
-    $('copyMsg').textContent='';
-  }
-  function show(info){
-    fillResult(info);
-    $('result').hidden=false;
-    M.setPoint(info,info.zoom!==false,null);
-    $('mapCard').scrollIntoView({behavior:'smooth',block:'start'});
-  }
-  function updWa(){$('wa').href='https://wa.me/?text='+encodeURIComponent($('report').value);}
-  $('report').addEventListener('input',updWa);
-  $('copy').addEventListener('click',async function(){
-    var ta=$('report'),m=$('copyMsg');
-    try{await navigator.clipboard.writeText(ta.value);m.className='status ok';m.textContent='✔ تم النسخ';}
-    catch(e){
-      try{ta.focus();ta.select();var ok=document.execCommand('copy');m.className=ok?'status ok':'status err';m.textContent=ok?'✔ تم النسخ':'حدّد النص وانسخه يدوياً.';}
-      catch(e2){m.className='status err';m.textContent='حدّد النص وانسخه يدوياً.';}
-    }
-  });
+        <!-- بطاقة النتائج -->
+        <section id="resultCard" class="hidden bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-xl border border-slate-800 space-y-4">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-3">
+                <div>
+                    <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wide">رقم الطريق</span>
+                    <h2 id="resRoadName" class="text-lg sm:text-xl font-black text-white mt-0.5">--</h2>
+                </div>
+                <div class="text-left shrink-0 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700">
+                    <span class="text-[10px] font-bold text-slate-400 block">البعد عن المسار</span>
+                    <span id="resDistance" class="text-sm sm:text-base font-black text-amber-400" dir="ltr">-- م</span>
+                </div>
+            </div>
 
-  // من العلامة + المسافة
-  $('goA').addEventListener('click',function(){
-    var m=$('msgA');m.className='status';m.textContent='';
-    var g=S.groups[$('road').value+'\u0001'+$('dir').value];
-    var Mk=parseNum($('mk').value),off=parseNum($('off').value);
-    if(!g){m.className='status err';m.textContent='⚠ اختر الطريق والاتجاه.';return;}
-    if(Mk===null){m.className='status err';m.textContent='⚠ اكتب رقم العلامة.';return;}
-    if(off===null||off<0)off=0;
-    var sgn=parseInt($('side').value,10),r=locateByMarker(g,Mk,sgn*off,unitM());
-    if(r.error){m.className='status err';m.textContent='⚠ '+r.error;$('result').hidden=true;return;}
-    var side=sgn>0?'بعد':'قبل';
-    show({road:g.road,name:r.a.name||'',dir:g.dir,K:r.K,a:r.a,b:r.b,t:r.t,gap:r.gap,lat:r.lat,lon:r.lon,
-      lines:[['المدخل',Mk+' '+side+' '+off+' م']],
-      reportLines:['المرجع: '+side+' العلامة '+Mk+' بمسافة '+off+' م']});
-  });
-  $('mk').addEventListener('keydown',function(e){if(e.key==='Enter')$('goA').click();});
-  $('off').addEventListener('keydown',function(e){if(e.key==='Enter')$('goA').click();});
+            <!-- المحطة التقديرية فقط بشكل بارز -->
+            <div class="bg-emerald-600 rounded-2xl p-4 shadow-inner text-center">
+                <span class="text-xs font-bold text-emerald-100 block">المحطة التقديرية الحالية</span>
+                <div id="resInterpolated" class="text-3xl sm:text-4xl font-black text-white mt-1 tracking-tight" dir="ltr">--</div>
+                <span id="resInterpNote" class="text-xs text-emerald-100/90 font-semibold block mt-1">--</span>
+            </div>
 
-  // من الإحداثيات: يحدد أقرب طريق مباشرة
-  function nearestAny(lat,lon){var b=Infinity;S.rows.forEach(function(r){var d=distM(lat,lon,r.lat,r.lon);if(d<b)b=d;});return b;}
-  function parseCoord(s){
-    var n=toLatin(s).match(/-?\d+(?:\.\d+)?/g);
-    if(!n||n.length<2)return null;
-    var a=parseFloat(n[0]),b=parseFloat(n[1]),o=[];
-    if(Math.abs(a)<=90&&Math.abs(b)<=180)o.push({lat:a,lon:b,sw:false});
-    if(Math.abs(b)<=90&&Math.abs(a)<=180)o.push({lat:b,lon:a,sw:true});
-    if(!o.length)return null;
-    o.forEach(function(x){x.d=nearestAny(x.lat,x.lon);});
-    var best=o[0];if(o[1]&&o[1].d<best.d*0.9999)best=o[1];
-    return best;
-  }
-  function locate(){
-    var m=$('msgB');m.className='status';m.textContent='';
-    if($('goB').disabled)return;
-    var c=parseCoord($('coord').value);
-    if(!c){m.className='status err';m.textContent='⚠ ما قدرت أقرأ الإحداثيات. اكتبها مثل: 28.3835, 36.5662';return;}
-    var x=locateByCoord(S.groups,c.lat,c.lon,unitM())[0];
-    if(!x){m.className='status err';m.textContent='⚠ لا توجد علامات كافية لحساب الموقع.';return;}
-    if(c.sw){m.textContent='عكست الترتيب تلقائياً (الطول قبل العرض).';}
-    var near=x.t<0.5?x.a:x.b,warn=[];
-    if(x.dist>2000)warn.push('أنت تبعد '+(x.dist/1000).toFixed(1)+' كم عن أقرب طريق. تأكد من الإحداثيات.');
-    show({road:x.g.road,name:x.a.name||'',dir:x.g.dir,K:x.K,a:x.a,b:x.b,t:x.t,gap:x.gap,lat:c.lat,lon:c.lon,warn:warn,
-      lines:[['أقرب علامة',near.v+' (تبعد '+Math.round(distM(c.lat,c.lon,near.lat,near.lon))+' م)'],['البعد عن محور الطريق',Math.round(x.dist)+' م']],
-      reportLines:['أقرب علامة: '+near.v,'البعد عن محور الطريق: '+Math.round(x.dist)+' م']});
-  }
-  $('goB').addEventListener('click',locate);
-  $('coord').addEventListener('keydown',function(e){if(e.key==='Enter')locate();});
-  $('coord').addEventListener('paste',function(){setTimeout(locate,60);});
+            <!-- البيانات المسجلة تحت النقطة (الوصف / الجداول / الأعمدة الإضافية) -->
+            <div id="resDetailsBox" class="hidden bg-slate-800/80 rounded-xl p-3.5 border border-slate-700 space-y-2">
+                <div class="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>البيانات المسجلة للنقطة:</span>
+                </div>
+                <div id="resDetailsContent" class="text-xs text-slate-200 leading-relaxed space-y-1.5">
+                    <!-- يتم توليدها برمجياً -->
+                </div>
+            </div>
 
-  resize();restore();
-})();
-</script>
+            <!-- زر نسخ النتيجة -->
+            <button id="copyResultBtn" type="button" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold text-xs rounded-xl border border-slate-700 flex items-center justify-center gap-2 transition">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                </svg>
+                <span>نسخ بيانات الموقع للمشاركة</span>
+            </button>
+        </section>
+
+    </main>
+
+    <!-- نافذة إدارة المسارات (Modal) -->
+    <div id="routesModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- رأس النافذة -->
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold">إدارة المسارات ورفع الملفات</h3>
+                    <p class="text-[11px] text-slate-400">يدعم Excel (.xlsx, .xls, .csv) و KMZ / KML</p>
+                </div>
+                <button id="closeRoutesModalBtn" type="button" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-xl font-bold leading-none transition">&times;</button>
+            </div>
+
+            <!-- محتوى النافذة -->
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                <!-- منطقة رفع الملفات وتحميل النموذج -->
+                <div class="bg-emerald-50 border-2 border-dashed border-emerald-300 rounded-2xl p-4 space-y-3 text-center">
+                    <input type="file" id="fileUploadInput" multiple accept=".xlsx,.xls,.csv,.kmz,.kml" class="hidden">
+
+                    <button id="triggerUploadBtn" type="button" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-extrabold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        <span>رفع ملف Excel / CSV أو KMZ / KML</span>
+                    </button>
+
+                    <button id="downloadTemplateBtn" type="button" class="w-full py-2.5 px-4 bg-white hover:bg-slate-50 active:scale-95 text-slate-800 border border-slate-300 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span>تحميل نموذج Excel جاهز</span>
+                    </button>
+
+                    <div id="uploadFeedback" class="hidden text-xs font-bold p-2.5 rounded-xl text-right"></div>
+                </div>
+
+                <!-- قائمة المسارات المحفوظة -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-xs font-extrabold text-slate-700">المسارات المحفوظة في جهازك:</h4>
+                        <div class="flex items-center gap-3">
+                            <button id="restoreSampleBtn" type="button" class="text-[11px] font-bold text-emerald-700 hover:underline">استعادة التجريبي</button>
+                            <button id="clearAllRoutesBtn" type="button" class="text-[11px] font-bold text-red-600 hover:underline">مسح الكل</button>
+                        </div>
+                    </div>
+
+                    <div id="routesListContainer" class="space-y-2.5">
+                        <!-- يتم توليد بطاقات المسارات برمجياً -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- شريط الإشعارات العائم (Toast) -->
+    <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] w-11/12 max-w-md px-4 py-3 rounded-2xl shadow-2xl text-white text-xs sm:text-sm font-bold flex items-center justify-between transition-all">
+        <span id="toastText"></span>
+        <button id="closeToastBtn" type="button" class="mr-3 text-white/80 hover:text-white text-lg leading-none">&times;</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // =========================================================================
+            // 1. الثوابت والبيانات الافتراضية
+            // =========================================================================
+            const STORAGE_KEY = 'tabuk_km_finder_routes_v1';
+            const ROUTE_COLORS = ['#059669', '#2563eb', '#d97706', '#7c3aed', '#e11d48', '#0891b2'];
+
+            // مسار تجريبي جاهز على طريق 15 (تبوك - تيماء) بفاصل 2 كم بين كل علامة وأخرى
+            const DEFAULT_SAMPLE_ROUTES = [
+                {
+                    id: 'sample_tabuk_taima_15',
+                    name: '15 (تبوك - تيماء) - تجريبي',
+                    color: '#059669',
+                    points: [
+                        { name: 'KM 2040', km: 2040, lat: 28.3420, lng: 36.6320, details: [{ label: 'الاتجاه', value: 'تبوك ➔ تيماء' }, { label: 'نوع الطريق', value: 'رئيسي مزدوج' }] },
+                        { name: 'KM 2042', km: 2042, lat: 28.3295, lng: 36.6470, details: [{ label: 'الاتجاه', value: 'تبوك ➔ تيماء' }, { label: 'نوع الطريق', value: 'رئيسي مزدوج' }] },
+                        { name: 'KM 2044', km: 2044, lat: 28.3170, lng: 36.6620, details: [{ label: 'الاتجاه', value: 'تبوك ➔ تيماء' }, { label: 'نوع الطريق', value: 'رئيسي مزدوج' }] },
+                        { name: 'KM 2046', km: 2046, lat: 28.3045, lng: 36.6770, details: [{ label: 'الاتجاه', value: 'تبوك ➔ تيماء' }, { label: 'نوع الطريق', value: 'رئيسي مزدوج' }] },
+                        { name: 'KM 2048', km: 2048, lat: 28.2920, lng: 36.6920, details: [{ label: 'الاتجاه', value: 'تبوك ➔ تيماء' }, { label: 'نوع الطريق', value: 'رئيسي مزدوج' }] },
+                        { name: 'KM 2050', km: 2050, lat: 28.2795, lng: 36.7070, details: [{ label: 'الاتجاه', value: 'تبوك ➔ تيماء' }, { label: 'نوع الطريق', value: 'رئيسي مزدوج' }] }
+                    ]
+                }
+            ];
+
+            let routes = [];
+            let map = null;
+            let baseTileLayer = null;
+            let isSatellite = false;
+            let markersLayer = null;
+            let resultLayer = null;
+            let lastCalculation = null;
+            let toastTimeout = null;
+
+            // =========================================================================
+            // 2. عناصر الواجهة
+            // =========================================================================
+            const routesBtnLabel = document.getElementById('routesBtnLabel');
+            const openRoutesModalBtn = document.getElementById('openRoutesModalBtn');
+            const closeRoutesModalBtn = document.getElementById('closeRoutesModalBtn');
+            const routesModal = document.getElementById('routesModal');
+            const routesListContainer = document.getElementById('routesListContainer');
+            const roadScopeSelect = document.getElementById('roadScopeSelect');
+            const mapPointsCount = document.getElementById('mapPointsCount');
+
+            const toggleLayerBtn = document.getElementById('toggleLayerBtn');
+            const zoomAllBtn = document.getElementById('zoomAllBtn');
+
+            const gpsBtn = document.getElementById('gpsBtn');
+            const gpsBtnText = document.getElementById('gpsBtnText');
+            const coordsInput = document.getElementById('coordsInput');
+            const calculateBtn = document.getElementById('calculateBtn');
+
+            const resultCard = document.getElementById('resultCard');
+            const resRoadName = document.getElementById('resRoadName');
+            const resDistance = document.getElementById('resDistance');
+            const resInterpolated = document.getElementById('resInterpolated');
+            const resInterpNote = document.getElementById('resInterpNote');
+            const resDetailsBox = document.getElementById('resDetailsBox');
+            const resDetailsContent = document.getElementById('resDetailsContent');
+            const copyResultBtn = document.getElementById('copyResultBtn');
+
+            const fileUploadInput = document.getElementById('fileUploadInput');
+            const triggerUploadBtn = document.getElementById('triggerUploadBtn');
+            const downloadTemplateBtn = document.getElementById('downloadTemplateBtn');
+            const uploadFeedback = document.getElementById('uploadFeedback');
+            const restoreSampleBtn = document.getElementById('restoreSampleBtn');
+            const clearAllRoutesBtn = document.getElementById('clearAllRoutesBtn');
+
+            const toastBox = document.getElementById('toastBox');
+            const toastText = document.getElementById('toastText');
+            const closeToastBtn = document.getElementById('closeToastBtn');
+
+            // =========================================================================
+            // 3. الإشعارات (Toast) بدلاً من alert
+            // =========================================================================
+            function showToast(message, type = 'info') {
+                const bgMap = {
+                    success: 'bg-emerald-600',
+                    error: 'bg-red-600',
+                    warning: 'bg-amber-600',
+                    info: 'bg-slate-900'
+                };
+                toastBox.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] w-11/12 max-w-md px-4 py-3 rounded-2xl shadow-2xl text-white text-xs sm:text-sm font-bold flex items-center justify-between transition-all ${bgMap[type] || bgMap.info}`;
+                toastText.textContent = message;
+                toastBox.classList.remove('hidden');
+
+                if (toastTimeout) clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastBox.classList.add('hidden');
+                }, 4000);
+            }
+
+            closeToastBtn.addEventListener('click', () => toastBox.classList.add('hidden'));
+
+            // =========================================================================
+            // 4. التخزين المحلي (localStorage)
+            // =========================================================================
+            function loadRoutes() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            routes = parsed;
+                            return;
+                        }
+                    }
+                } catch (err) {
+                    console.error('Failed to read localStorage:', err);
+                }
+                routes = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_ROUTES));
+                saveRoutes();
+            }
+
+            function saveRoutes() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(routes));
+                } catch (err) {
+                    console.error('Failed to save to localStorage:', err);
+                    showToast('تنبيه: مساحة التخزين ممتلئة، قد لا تُحفظ الملفات الكبيرة بعد التحديث.', 'warning');
+                }
+                updateUI();
+            }
+
+            // =========================================================================
+            // 5. تهيئة الخريطة (CartoDB Voyager & Esri Satellite)
+            // =========================================================================
+            function initMap() {
+                map = L.map('map', {
+                    zoomControl: true,
+                    attributionControl: false
+                }).setView([28.3835, 36.5662], 9);
+
+                setMapLayer(false);
+
+                markersLayer = L.layerGroup().addTo(map);
+                resultLayer = L.layerGroup().addTo(map);
+
+                // النقر على الخريطة يحدد الإحداثيات ويحسب أقرب علامة تلقائياً
+                map.on('click', (e) => {
+                    const lat = Number(e.latlng.lat.toFixed(6));
+                    const lng = Number(e.latlng.lng.toFixed(6));
+                    coordsInput.value = `${lat}, ${lng}`;
+                    calculateNearestMarker(lat, lng);
+                });
+            }
+
+            function setMapLayer(satellite) {
+                if (baseTileLayer) {
+                    map.removeLayer(baseTileLayer);
+                }
+                isSatellite = satellite;
+                if (isSatellite) {
+                    baseTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                        maxZoom: 19
+                    }).addTo(map);
+                    toggleLayerBtn.textContent = 'خريطة 🗺️';
+                } else {
+                    baseTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                        maxZoom: 19,
+                        subdomains: 'abcd'
+                    }).addTo(map);
+                    toggleLayerBtn.textContent = 'قمر صناعي 🛰️';
+                }
+            }
+
+            toggleLayerBtn.addEventListener('click', () => setMapLayer(!isSatellite));
+            zoomAllBtn.addEventListener('click', () => zoomToAllRoutes());
+
+            function drawAllRoutesOnMap() {
+                if (!markersLayer) return;
+                markersLayer.clearLayers();
+
+                let totalPoints = 0;
+                routes.forEach((route, idx) => {
+                    const color = route.color || ROUTE_COLORS[idx % ROUTE_COLORS.length];
+                    (route.points || []).forEach((pt) => {
+                        totalPoints++;
+                        const circle = L.circleMarker([pt.lat, pt.lng], {
+                            radius: 6,
+                            fillColor: color,
+                            color: '#ffffff',
+                            weight: 2,
+                            fillOpacity: 0.92
+                        });
+                        const kmDisplay = pt.km !== null && pt.km !== undefined ? `KM ${pt.km}` : pt.name;
+                        const extraHtml = formatPointDetailsHtml(pt, true);
+                        circle.bindPopup(`
+                            <div style="text-align:right; direction:rtl;">
+                                <div style="font-weight:800; color:#0f172a; font-size:13px;">طريق: ${escapeHtml(route.name)}</div>
+                                <div style="font-weight:900; color:#059669; font-size:14px; margin-top:2px;" dir="ltr">${escapeHtml(pt.name)}</div>
+                                ${pt.km !== null ? `<div style="font-size:11px; color:#475569;">القيمة الرقمية: ${kmDisplay}</div>` : ''}
+                                ${extraHtml ? `<div style="margin-top:6px; padding-top:6px; border-top:1px solid #e2e8f0; font-size:11px; color:#334155;">${extraHtml}</div>` : ''}
+                            </div>
+                        `);
+                        circle.addTo(markersLayer);
+                    });
+                });
+
+                mapPointsCount.textContent = `${totalPoints} نقطة`;
+            }
+
+            function zoomToAllRoutes() {
+                if (!map) return;
+                const bounds = [];
+                routes.forEach((r) => {
+                    (r.points || []).forEach((p) => {
+                        if (isValidLatLng(p.lat, p.lng)) {
+                            bounds.push([p.lat, p.lng]);
+                        }
+                    });
+                });
+                if (bounds.length > 0) {
+                    map.fitBounds(bounds, { padding: [35, 35], maxZoom: 14 });
+                } else {
+                    map.setView([28.3835, 36.5662], 9);
+                }
+            }
+
+            // =========================================================================
+            // 6. تحديث الواجهة وقائمة المسارات
+            // =========================================================================
+            function updateUI() {
+                routesBtnLabel.textContent = `المسارات (${routes.length})`;
+
+                // تحديث قائمة نطاق البحث
+                const currentScope = roadScopeSelect.value;
+                roadScopeSelect.innerHTML = '<option value="ALL">جميع الطرق</option>';
+                routes.forEach((r) => {
+                    const opt = document.createElement('option');
+                    opt.value = r.id;
+                    opt.textContent = `${r.name} (${r.points.length} نقطة)`;
+                    roadScopeSelect.appendChild(opt);
+                });
+                if (routes.some((r) => r.id === currentScope)) {
+                    roadScopeSelect.value = currentScope;
+                }
+
+                renderRoutesModalList();
+                drawAllRoutesOnMap();
+            }
+
+            function renderRoutesModalList() {
+                if (routes.length === 0) {
+                    routesListContainer.innerHTML = `
+                        <div class="text-center py-6 bg-slate-50 rounded-2xl border border-slate-200 text-xs font-bold text-slate-500">
+                            لا توجد مسارات محفوظة حالياً. ارفع ملف Excel أو KMZ من الأعلى.
+                        </div>
+                    `;
+                    return;
+                }
+
+                routesListContainer.innerHTML = routes.map((route, idx) => {
+                    const pts = route.points || [];
+                    const validKms = pts.filter((p) => p.km !== null && p.km !== undefined).map((p) => p.km);
+                    const rangeText = validKms.length > 0
+                        ? `KM ${Math.min(...validKms)} ➔ KM ${Math.max(...validKms)}`
+                        : 'بدون أرقام KM';
+
+                    const sampleText = pts.slice(0, 3)
+                        .map((p) => `${p.name}${p.km !== null ? ` [${p.km}]` : ''}`)
+                        .join(' | ');
+
+                    return `
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-3 h-3 rounded-full shrink-0" style="background:${route.color || '#059669'}"></span>
+                                        <h5 class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(route.name)}</h5>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-bold">
+                                        <span class="bg-white border border-slate-200 text-slate-600 px-2 py-0.5 rounded-lg">${pts.length} نقطة</span>
+                                        <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-lg" dir="ltr">${rangeText}</span>
+                                    </div>
+                                </div>
+                                <button type="button" data-delete-idx="${idx}" class="delete-route-btn shrink-0 p-2 text-red-600 hover:bg-red-50 rounded-xl transition" title="حذف المسار">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="text-[10px] text-slate-500 bg-white px-2.5 py-1.5 rounded-lg border border-slate-100 truncate">
+                                عينة مقروءة: ${escapeHtml(sampleText || 'لا توجد نقاط')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // ربط أزرار الحذف
+                routesListContainer.querySelectorAll('.delete-route-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const idx = parseInt(btn.getAttribute('data-delete-idx'), 10);
+                        if (!isNaN(idx)) {
+                            routes.splice(idx, 1);
+                            saveRoutes();
+                            showToast('تم حذف المسار بنجاح.', 'info');
+                        }
+                    });
+                });
+            }
+
+            // فتح وإغلاق نافذة المسارات
+            openRoutesModalBtn.addEventListener('click', () => {
+                routesModal.classList.remove('hidden');
+            });
+
+            closeRoutesModalBtn.addEventListener('click', () => {
+                routesModal.classList.add('hidden');
+            });
+
+            routesModal.addEventListener('click', (e) => {
+                if (e.target === routesModal) {
+                    routesModal.classList.add('hidden');
+                }
+            });
+
+            restoreSampleBtn.addEventListener('click', () => {
+                routes = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_ROUTES));
+                saveRoutes();
+                zoomToAllRoutes();
+                showToast('تمت استعادة المسار التجريبي لطريق 15.', 'success');
+            });
+
+            clearAllRoutesBtn.addEventListener('click', () => {
+                routes = [];
+                saveRoutes();
+                resultCard.classList.add('hidden');
+                if (resultLayer) resultLayer.clearLayers();
+                showToast('تم مسح جميع المسارات.', 'info');
+            });
+
+            // =========================================================================
+            // 7. استخراج أرقام الكيلومترات بذكاء (تجاهل أرقام الطرق مثل طريق 15)
+            // =========================================================================
+            function extractKmNumericValue(rawText) {
+                if (rawText === null || rawText === undefined) return null;
+                if (typeof rawText === 'number' && !isNaN(rawText)) {
+                    return rawText;
+                }
+
+                // تنظيف وسوم HTML والجداول
+                let clean = String(rawText)
+                    .replace(/<[^>]*>/g, ' ')
+                    .replace(/&nbsp;/gi, ' ')
+                    .replace(/,/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+
+                if (!clean) return null;
+
+                // إزالة رقم الطريق حتى لا يختلط برقم العلامة الكيلومترية (مثل "طريق 15" أو "Route 15")
+                clean = clean.replace(/(?:طريق|مسار|route|road|hwy|highway)\s*(?:رقم|no\.?|#)?\s*\d+/gi, ' ').trim();
+
+                // 1) صيغة KM مع محطة: KM 2042+500
+                const kmPlus = clean.match(/(?:km|k\.m|كيلو|كيلومتر|sta|station|محطة)\s*[:=\-]?\s*(\d+)\s*\+\s*(\d+)/i);
+                if (kmPlus) {
+                    return parseFloat(kmPlus[1]) + parseFloat(kmPlus[2]) / 1000;
+                }
+
+                // 2) صيغة KM صريحة: KM 2042 أو KM 2042.5
+                const kmExplicit = clean.match(/(?:km|k\.m|كيلو|كيلومتر|sta|station|محطة)\s*[:=\-]?\s*(\d+(?:\.\d+)?)/i);
+                if (kmExplicit) {
+                    return parseFloat(kmExplicit[1]);
+                }
+
+                // 3) صيغة محطة هندسية: 2042+500
+                const staOnly = clean.match(/(?:^|\s)(\d+)\s*\+\s*(\d+)(?:\s|$)/);
+                if (staOnly) {
+                    return parseFloat(staOnly[1]) + parseFloat(staOnly[2]) / 1000;
+                }
+
+                // 4) رقم منفرد صريح مثل "2042"
+                const allNums = clean.match(/\b\d+(?:\.\d+)?\b/g);
+                if (allNums && allNums.length === 1) {
+                    return parseFloat(allNums[0]);
+                }
+
+                return null;
+            }
+
+            // تصحيح تبديل خط العرض والطول للسعودية (Lat ~16..33, Lon ~34..56)
+            function normalizeSaudiCoords(latVal, lngVal) {
+                let lat = parseFloat(latVal);
+                let lng = parseFloat(lngVal);
+                if (isNaN(lat) || isNaN(lng)) return null;
+
+                // إذا كانت القيمتان معكوستين
+                if (lat >= 34 && lat <= 56 && lng >= 16 && lng <= 33) {
+                    return { lat: lng, lng: lat };
+                }
+                if (isValidLatLng(lat, lng)) {
+                    return { lat, lng };
+                }
+                return null;
+            }
+
+            function isValidLatLng(lat, lng) {
+                return typeof lat === 'number' && typeof lng === 'number' &&
+                    !isNaN(lat) && !isNaN(lng) &&
+                    lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+            }
+
+            // =========================================================================
+            // 8. رفع ومعالجة ملفات Excel / CSV و KMZ / KML
+            // =========================================================================
+            triggerUploadBtn.addEventListener('click', () => {
+                fileUploadInput.value = '';
+                fileUploadInput.click();
+            });
+
+            function setUploadFeedback(msg, type = 'info') {
+                uploadFeedback.classList.remove('hidden', 'bg-blue-100', 'text-blue-800', 'bg-emerald-100', 'text-emerald-800', 'bg-red-100', 'text-red-800');
+                if (type === 'success') uploadFeedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                else if (type === 'error') uploadFeedback.classList.add('bg-red-100', 'text-red-800');
+                else uploadFeedback.classList.add('bg-blue-100', 'text-blue-800');
+                uploadFeedback.textContent = msg;
+            }
+
+            fileUploadInput.addEventListener('change', async (e) => {
+                const files = e.target.files;
+                if (!files || files.length === 0) return;
+
+                setUploadFeedback(`جاري معالجة ${files.length} ملف...`, 'info');
+                let addedCount = 0;
+
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const lowerName = file.name.toLowerCase();
+                    const baseName = file.name.replace(/\.(xlsx|xls|csv|kmz|kml)$/i, '');
+
+                    try {
+                        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls') || lowerName.endsWith('.csv')) {
+                            const extracted = await parseExcelOrCsvFile(file, baseName);
+                            if (extracted.length > 0) {
+                                routes.push(...extracted);
+                                addedCount += extracted.length;
+                            }
+                        } else if (lowerName.endsWith('.kmz')) {
+                            const extracted = await parseKmzFile(file, baseName);
+                            if (extracted.length > 0) {
+                                routes.push(...extracted);
+                                addedCount += extracted.length;
+                            }
+                        } else if (lowerName.endsWith('.kml')) {
+                            const text = await file.text();
+                            const extracted = parseKmlText(text, baseName);
+                            if (extracted.length > 0) {
+                                routes.push(...extracted);
+                                addedCount += extracted.length;
+                            }
+                        }
+                    } catch (err) {
+                        console.error('File parse error:', err);
+                        setUploadFeedback(`خطأ في قراءة الملف (${file.name}): ${err.message}`, 'error');
+                    }
+                }
+
+                if (addedCount > 0) {
+                    saveRoutes();
+                    zoomToAllRoutes();
+                    setUploadFeedback(`تم استيراد ${addedCount} مسار بنجاح وحفظها على جهازك!`, 'success');
+                    showToast(`تمت إضافة ${addedCount} مسار بنجاح.`, 'success');
+                } else {
+                    setUploadFeedback('لم يتم العثور على نقاط إحداثيات صالحة داخل الملف.', 'error');
+                }
+            });
+
+            // قراءة ملفات Excel و CSV عبر SheetJS
+            async function parseExcelOrCsvFile(file, fallbackRoadName) {
+                if (typeof XLSX === 'undefined') {
+                    throw new Error('مكتبة Excel لم تتحمل بعد.');
+                }
+                const buffer = await file.arrayBuffer();
+                const workbook = XLSX.read(buffer, { type: 'array' });
+                const grouped = {};
+
+                workbook.SheetNames.forEach((sheetName) => {
+                    const sheet = workbook.Sheets[sheetName];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    if (!rows || rows.length === 0) return;
+
+                    const headers = Object.keys(rows[0]);
+                    const roadCol = findMatchingColumn(headers, ['رقم الطريق', 'اسم الطريق', 'الطريق', 'المسار', 'road', 'route', 'folder', 'highway']);
+                    const kmCol = findMatchingColumn(headers, ['العلامة', 'الكيلو', 'المحطة', 'km', 'station', 'marker', 'name', 'الاسم']);
+                    const latCol = findMatchingColumn(headers, ['خط العرض', 'latitude', 'lat', 'شمال', 'y', 'north']);
+                    const lngCol = findMatchingColumn(headers, ['خط الطول', 'longitude', 'lon', 'lng', 'شرق', 'x', 'east']);
+                    const usedCols = new Set([roadCol, kmCol, latCol, lngCol].filter(Boolean));
+
+                    rows.forEach((row, rIdx) => {
+                        const roadName = (roadCol && String(row[roadCol]).trim()) || fallbackRoadName;
+                        const rawMarker = kmCol ? String(row[kmCol]).trim() : `نقطة ${rIdx + 1}`;
+
+                        let coords = null;
+                        if (latCol && lngCol) {
+                            coords = normalizeSaudiCoords(row[latCol], row[lngCol]);
+                        }
+
+                        if (!coords) return;
+
+                        // التقاط أي أعمدة إضافية مسجلة في صف الإكسل (مثل الاتجاه، الملاحظات، القطاع...)
+                        const details = [];
+                        headers.forEach((h) => {
+                            if (usedCols.has(h)) return;
+                            const val = row[h];
+                            if (val !== null && val !== undefined && String(val).trim() !== '') {
+                                details.push({ label: String(h).trim(), value: String(val).trim() });
+                            }
+                        });
+
+                        const kmNum = extractKmNumericValue(rawMarker);
+                        if (!grouped[roadName]) grouped[roadName] = [];
+                        grouped[roadName].push({
+                            name: rawMarker || (kmNum !== null ? `KM ${kmNum}` : `نقطة ${rIdx + 1}`),
+                            km: kmNum,
+                            lat: coords.lat,
+                            lng: coords.lng,
+                            details
+                        });
+                    });
+                });
+
+                return buildRoutesArrayFromGroups(grouped);
+            }
+
+            // البحث عن العمود المطابق في ملف Excel / CSV
+            function findMatchingColumn(headers, keywords) {
+                for (const kw of keywords) {
+                    const found = headers.find((h) => String(h).toLowerCase().trim().includes(kw.toLowerCase()));
+                    if (found) return found;
+                }
+                return null;
+            }
+
+            // استخراج الجداول أو النص النظيف من وصف النقطة (KML Description)
+            function extractDetailsFromDescription(htmlStr) {
+                const pairs = [];
+                try {
+                    const doc = new DOMParser().parseFromString(htmlStr, 'text/html');
+                    const rows = doc.querySelectorAll('tr');
+                    rows.forEach((tr) => {
+                        const cells = tr.querySelectorAll('td, th');
+                        if (cells.length >= 2) {
+                            const label = cells[0].textContent.trim();
+                            const value = cells[1].textContent.trim();
+                            if (label && value && label !== value) {
+                                pairs.push({ label, value });
+                            }
+                        }
+                    });
+                    if (pairs.length > 0) return { pairs, text: '' };
+
+                    const cleanText = (doc.body.textContent || '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    return { pairs: [], text: cleanText };
+                } catch (e) {
+                    const cleanText = String(htmlStr).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+                    return { pairs: [], text: cleanText };
+                }
+            }
+
+            // قراءة ملفات KMZ
+            async function parseKmzFile(file, fallbackRoadName) {
+                if (typeof JSZip === 'undefined') {
+                    throw new Error('مكتبة فك ضغط KMZ لم تتحمل بعد.');
+                }
+                const buffer = await file.arrayBuffer();
+                const zip = await JSZip.loadAsync(buffer);
+                const extractedRoutes = [];
+
+                for (const entryName of Object.keys(zip.files)) {
+                    if (entryName.toLowerCase().endsWith('.kml') && !zip.files[entryName].dir) {
+                        const kmlText = await zip.files[entryName].async('string');
+                        extractedRoutes.push(...parseKmlText(kmlText, fallbackRoadName));
+                    }
+                }
+                return extractedRoutes;
+            }
+
+            // قراءة نص KML وتجميع النقاط حسب المجلد (رقم الطريق) مع استخراج البيانات المسجلة
+            function parseKmlText(kmlText, fallbackRoadName) {
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(kmlText, 'text/xml');
+                const placemarks = xmlDoc.getElementsByTagName('Placemark');
+                const grouped = {};
+
+                for (let i = 0; i < placemarks.length; i++) {
+                    const pm = placemarks[i];
+                    const nameEl = pm.getElementsByTagName('name')[0];
+                    const descEl = pm.getElementsByTagName('description')[0];
+
+                    const pmName = nameEl ? nameEl.textContent.trim() : `نقطة ${i + 1}`;
+                    const descText = descEl ? descEl.textContent.trim() : '';
+
+                    // فحص ExtendedData / SimpleData وحفظ جميع الحقول الإضافية المسجلة
+                    let extKm = null;
+                    let extRoad = null;
+                    const details = [];
+                    const dataNodes = pm.querySelectorAll('Data, SimpleData');
+                    dataNodes.forEach((node) => {
+                        const rawAttr = (node.getAttribute('name') || '').trim();
+                        const attr = rawAttr.toLowerCase();
+                        const valEl = node.querySelector('value');
+                        const val = valEl ? valEl.textContent.trim() : node.textContent.trim();
+                        if (!val) return;
+                        if (attr.includes('km') || attr.includes('station') || attr.includes('كيلو') || attr.includes('علامة')) {
+                            const parsed = extractKmNumericValue('KM ' + val);
+                            if (parsed !== null) extKm = parsed;
+                        }
+                        if (attr.includes('road') || attr.includes('route') || attr.includes('طريق')) {
+                            extRoad = val;
+                        }
+                        if (rawAttr) {
+                            details.push({ label: rawAttr, value: val });
+                        }
+                    });
+
+                    // استخراج البيانات المسجلة داخل description (جدول HTML أو نص عادي)
+                    let plainDesc = '';
+                    if (descText) {
+                        const parsedDesc = extractDetailsFromDescription(descText);
+                        if (parsedDesc.pairs.length > 0) {
+                            parsedDesc.pairs.forEach((pair) => {
+                                const exists = details.some((d) => d.label === pair.label && d.value === pair.value);
+                                if (!exists) details.push(pair);
+                            });
+                        } else if (parsedDesc.text) {
+                            plainDesc = parsedDesc.text;
+                        }
+                    }
+
+                    const roadName = extRoad || getParentFolderName(pm, fallbackRoadName);
+
+                    const pointNode = pm.getElementsByTagName('Point')[0];
+                    if (pointNode) {
+                        const coordNode = pointNode.getElementsByTagName('coordinates')[0];
+                        if (coordNode) {
+                            const parts = coordNode.textContent.trim().split(/\s+/)[0].split(',');
+                            if (parts.length >= 2) {
+                                const coords = normalizeSaudiCoords(parts[1], parts[0]);
+                                if (coords) {
+                                    const kmVal = extKm !== null
+                                        ? extKm
+                                        : (extractKmNumericValue(pmName) ?? extractKmNumericValue(descText));
+
+                                    if (!grouped[roadName]) grouped[roadName] = [];
+                                    grouped[roadName].push({
+                                        name: pmName,
+                                        km: kmVal,
+                                        lat: coords.lat,
+                                        lng: coords.lng,
+                                        details,
+                                        description: plainDesc
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return buildRoutesArrayFromGroups(grouped);
+            }
+
+            function getParentFolderName(node, fallback) {
+                let curr = node.parentNode;
+                while (curr) {
+                    if (curr.nodeName === 'Folder' || curr.nodeName === 'Document') {
+                        const nameEl = Array.from(curr.children).find((c) => c.nodeName === 'name');
+                        if (nameEl && nameEl.textContent.trim()) {
+                            return nameEl.textContent.trim();
+                        }
+                    }
+                    curr = curr.parentNode;
+                }
+                return fallback;
+            }
+
+            function buildRoutesArrayFromGroups(grouped) {
+                const list = [];
+                let colorIdx = routes.length;
+
+                Object.entries(grouped).forEach(([roadName, pts]) => {
+                    if (!pts || pts.length === 0) return;
+
+                    // ترتيب النقاط تصاعدياً حسب رقم الكيلومتر إن وُجد
+                    pts.sort((a, b) => {
+                        if (a.km === null && b.km === null) return 0;
+                        if (a.km === null) return 1;
+                        if (b.km === null) return -1;
+                        return a.km - b.km;
+                    });
+
+                    list.push({
+                        id: 'route_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                        name: roadName,
+                        color: ROUTE_COLORS[colorIdx % ROUTE_COLORS.length],
+                        points: pts
+                    });
+                    colorIdx++;
+                });
+
+                return list;
+            }
+
+            // تحميل نموذج Excel جاهز
+            downloadTemplateBtn.addEventListener('click', () => {
+                if (typeof XLSX === 'undefined') {
+                    showToast('مكتبة Excel غير متاحة حالياً.', 'error');
+                    return;
+                }
+                const templateData = [
+                    { 'رقم الطريق': '15', 'العلامة الكيلومترية': 'KM 2040', 'خط العرض': 28.3420, 'خط الطول': 36.6320, 'الاتجاه': 'تبوك ➔ تيماء', 'ملاحظات': 'طريق رئيسي مزدوج' },
+                    { 'رقم الطريق': '15', 'العلامة الكيلومترية': 'KM 2042', 'خط العرض': 28.3295, 'خط الطول': 36.6470, 'الاتجاه': 'تبوك ➔ تيماء', 'ملاحظات': 'طريق رئيسي مزدوج' },
+                    { 'رقم الطريق': '15', 'العلامة الكيلومترية': 'KM 2044', 'خط العرض': 28.3170, 'خط الطول': 36.6620, 'الاتجاه': 'تبوك ➔ تيماء', 'ملاحظات': 'طريق رئيسي مزدوج' },
+                    { 'رقم الطريق': '15', 'العلامة الكيلومترية': 'KM 2046', 'خط العرض': 28.3045, 'خط الطول': 36.6770, 'الاتجاه': 'تبوك ➔ تيماء', 'ملاحظات': 'طريق رئيسي مزدوج' }
+                ];
+                const ws = XLSX.utils.json_to_sheet(templateData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'العلامات الكيلومترية');
+                XLSX.writeFile(wb, 'نموذج_العلامات_الكيلومترية.xlsx');
+                showToast('تم تحميل نموذج Excel الجاهز بنجاح.', 'success');
+            });
+
+            // =========================================================================
+            // 9. التقاط GPS وحساب أقرب علامة كيلومترية (منطق صارم ≤ 2.5 كم)
+            // =========================================================================
+            gpsBtn.addEventListener('click', () => {
+                if (!navigator.geolocation) {
+                    showToast('المتصفح لا يدعم تحديد الموقع GPS. الصق الإحداثيات يدوياً أو اضغط على الخريطة.', 'error');
+                    return;
+                }
+                gpsBtn.classList.add('gps-pulse');
+                gpsBtnText.textContent = 'جاري التقاط موقعك عبر الأقمار الصناعية...';
+
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        gpsBtn.classList.remove('gps-pulse');
+                        gpsBtnText.textContent = 'موقعي الحالي (GPS)';
+                        const lat = Number(pos.coords.latitude.toFixed(6));
+                        const lng = Number(pos.coords.longitude.toFixed(6));
+                        coordsInput.value = `${lat}, ${lng}`;
+                        showToast(`تم التقاط موقعك بنجاح (دقة ±${Math.round(pos.coords.accuracy)} م).`, 'success');
+                        calculateNearestMarker(lat, lng);
+                    },
+                    (err) => {
+                        gpsBtn.classList.remove('gps-pulse');
+                        gpsBtnText.textContent = 'موقعي الحالي (GPS)';
+                        if (err.code === 1) {
+                            showToast('تم رفض صلاحية الموقع. اسمح للمتصفح بالوصول للموقع أو اضغط مباشرة على الخريطة.', 'error');
+                        } else {
+                            showToast('تعذر التقاط إشارة GPS. تأكد من تفعيل الموقع في جهازك.', 'warning');
+                        }
+                    },
+                    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+                );
+            });
+
+            calculateBtn.addEventListener('click', () => {
+                const parsed = parseCoordinatesInput(coordsInput.value);
+                if (!parsed) {
+                    showToast('الرجاء إدخال إحداثيات صحيحة مثل: 28.3835, 36.5662', 'error');
+                    return;
+                }
+                calculateNearestMarker(parsed.lat, parsed.lng);
+            });
+
+            function parseCoordinatesInput(str) {
+                if (!str) return null;
+                const nums = str.match(/-?\d{1,3}\.\d+/g);
+                if (!nums || nums.length < 2) return null;
+                return normalizeSaudiCoords(nums[0], nums[1]);
+            }
+
+            // معادلة Haversine لحساب المسافة بالأمتار
+            function haversineMeters(lat1, lon1, lat2, lon2) {
+                const R = 6371000;
+                const toRad = (deg) => (deg * Math.PI) / 180;
+                const dLat = toRad(lat2 - lat1);
+                const dLon = toRad(lon2 - lon1);
+                const a = Math.sin(dLat / 2) ** 2 +
+                    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            }
+
+            // إسقاط موقع المستخدم على الخط الواصل بين علامتين متجاورتين
+            function projectOnSegment(pLat, pLng, aLat, aLng, bLat, bLng) {
+                const cosLat = Math.cos(((aLat + bLat) / 2) * (Math.PI / 180));
+                const ax = aLng * 111320 * cosLat;
+                const ay = aLat * 110540;
+                const bx = bLng * 111320 * cosLat;
+                const by = bLat * 110540;
+                const px = pLng * 111320 * cosLat;
+                const py = pLat * 110540;
+
+                const dx = bx - ax;
+                const dy = by - ay;
+                const lenSq = dx * dx + dy * dy;
+                let t = 0;
+                if (lenSq > 0) {
+                    t = ((px - ax) * dx + (py - ay) * dy) / lenSq;
+                    t = Math.max(0, Math.min(1, t));
+                }
+                const projX = ax + t * dx;
+                const projY = ay + t * dy;
+                const distMeters = Math.hypot(px - projX, py - projY);
+                return { t, distMeters };
+            }
+
+            function calculateNearestMarker(userLat, userLng) {
+                if (routes.length === 0) {
+                    showToast('لا توجد مسارات محملة! افتح قائمة المسارات وارفع ملفك أولاً.', 'warning');
+                    return;
+                }
+
+                const scopeId = roadScopeSelect.value;
+                const targetRoutes = scopeId === 'ALL' ? routes : routes.filter((r) => r.id === scopeId);
+
+                let allCandidates = [];
+                targetRoutes.forEach((route) => {
+                    (route.points || []).forEach((pt) => {
+                        allCandidates.push({
+                            routeId: route.id,
+                            routeName: route.name,
+                            point: pt,
+                            distMeters: haversineMeters(userLat, userLng, pt.lat, pt.lng)
+                        });
+                    });
+                });
+
+                if (allCandidates.length === 0) {
+                    showToast('المسار المختار لا يحتوي على نقاط.', 'warning');
+                    return;
+                }
+
+                // ترتيب النقاط حسب الأقرب جغرافياً
+                allCandidates.sort((a, b) => a.distMeters - b.distMeters);
+                const closest = allCandidates[0];
+
+                // حساب المحطة التقديرية فقط بين علامتين على نفس الطريق وفرق الكيلومتر بينهما <= 2.5 كم
+                let interpolatedStation = null;
+                let interpNote = 'مستند إلى أقرب نقطة مسجلة على المسار';
+                let effectiveDist = closest.distMeters;
+
+                const sameRouteCandidates = allCandidates
+                    .filter((c) => c.routeId === closest.routeId)
+                    .slice(0, 10);
+
+                if (closest.point.km !== null) {
+                    let bestPair = null;
+                    for (let i = 0; i < sameRouteCandidates.length; i++) {
+                        for (let j = i + 1; j < sameRouteCandidates.length; j++) {
+                            const pA = sameRouteCandidates[i].point;
+                            const pB = sameRouteCandidates[j].point;
+                            if (pA.km === null || pB.km === null) continue;
+
+                            const kmDiff = Math.abs(pB.km - pA.km);
+                            if (kmDiff < 0.05 || kmDiff > 2.5) continue;
+
+                            const geoDist = haversineMeters(pA.lat, pA.lng, pB.lat, pB.lng);
+                            if (geoDist < 50 || geoDist > 3000) continue;
+
+                            const first = pA.km < pB.km ? pA : pB;
+                            const second = pA.km < pB.km ? pB : pA;
+                            const proj = projectOnSegment(userLat, userLng, first.lat, first.lng, second.lat, second.lng);
+
+                            if (!bestPair || proj.distMeters < bestPair.distMeters) {
+                                const kmEst = first.km + proj.t * (second.km - first.km);
+                                bestPair = {
+                                    kmEst,
+                                    distMeters: proj.distMeters,
+                                    firstName: first.name,
+                                    secondName: second.name
+                                };
+                            }
+                        }
+                    }
+
+                    if (bestPair) {
+                        interpolatedStation = formatStation(bestPair.kmEst);
+                        interpNote = `بين ${bestPair.firstName} و ${bestPair.secondName}`;
+                        effectiveDist = bestPair.distMeters;
+                    }
+                }
+
+                lastCalculation = {
+                    userLat,
+                    userLng,
+                    roadName: closest.routeName,
+                    originalMarker: closest.point.name,
+                    distMeters: effectiveDist,
+                    interpolatedStation: interpolatedStation || closest.point.name,
+                    interpNote,
+                    closestPoint: closest.point
+                };
+
+                renderResult(lastCalculation);
+            }
+
+            // تنسيق المحطة التقديرية بصيغة KM 2042+500
+            function formatStation(kmVal) {
+                const totalMeters = Math.round(kmVal * 1000);
+                const km = Math.floor(totalMeters / 1000);
+                const m = Math.abs(totalMeters % 1000);
+                return `KM ${km}+${String(m).padStart(3, '0')}`;
+            }
+
+            function formatPointDetailsHtml(pt, compact = false) {
+                if (!pt) return '';
+                const parts = [];
+                if (Array.isArray(pt.details) && pt.details.length > 0) {
+                    pt.details.forEach((d) => {
+                        if (compact) {
+                            parts.push(`<div><b>${escapeHtml(d.label)}:</b> ${escapeHtml(d.value)}</div>`);
+                        } else {
+                            parts.push(`
+                                <div class="flex items-start justify-between gap-2 bg-slate-900/70 px-3 py-2 rounded-lg border border-slate-700/70">
+                                    <span class="text-slate-400 font-bold shrink-0">${escapeHtml(d.label)}</span>
+                                    <span class="text-white font-semibold text-left break-words">${escapeHtml(d.value)}</span>
+                                </div>
+                            `);
+                        }
+                    });
+                }
+                if (pt.description) {
+                    if (compact) {
+                        parts.push(`<div>${escapeHtml(pt.description)}</div>`);
+                    } else {
+                        parts.push(`<div class="bg-slate-900/70 px-3 py-2 rounded-lg border border-slate-700/70 text-slate-200 whitespace-pre-line">${escapeHtml(pt.description)}</div>`);
+                    }
+                }
+                return parts.join('');
+            }
+
+            function renderResult(res) {
+                resultCard.classList.remove('hidden');
+                resRoadName.textContent = res.roadName;
+                resDistance.textContent = `${Math.round(res.distMeters)} م`;
+                resInterpolated.textContent = res.interpolatedStation;
+                resInterpNote.textContent = res.interpNote;
+
+                // عرض البيانات المسجلة تحت النقطة إن وُجدت
+                const detailsHtml = formatPointDetailsHtml(res.closestPoint, false);
+                if (detailsHtml) {
+                    resDetailsContent.innerHTML = detailsHtml;
+                    resDetailsBox.classList.remove('hidden');
+                } else {
+                    resDetailsContent.innerHTML = '';
+                    resDetailsBox.classList.add('hidden');
+                }
+
+                // رسم موقع المستخدم وأقرب علامة على الخريطة
+                resultLayer.clearLayers();
+                L.marker([res.userLat, res.userLng])
+                    .bindPopup('<b>موقعك المحدد</b>')
+                    .addTo(resultLayer);
+
+                L.circleMarker([res.closestPoint.lat, res.closestPoint.lng], {
+                    radius: 10,
+                    fillColor: '#f59e0b',
+                    color: '#ffffff',
+                    weight: 3,
+                    fillOpacity: 1
+                }).bindPopup(`<b>المحطة المرجعية: ${escapeHtml(res.originalMarker)}</b>`).addTo(resultLayer);
+
+                L.polyline([
+                    [res.userLat, res.userLng],
+                    [res.closestPoint.lat, res.closestPoint.lng]
+                ], {
+                    color: '#f59e0b',
+                    weight: 3,
+                    dashArray: '6, 6'
+                }).addTo(resultLayer);
+
+                map.fitBounds([
+                    [res.userLat, res.userLng],
+                    [res.closestPoint.lat, res.closestPoint.lng]
+                ], { padding: [55, 55], maxZoom: 15 });
+            }
+
+            // نسخ النتيجة للحافظة
+            copyResultBtn.addEventListener('click', () => {
+                if (!lastCalculation) return;
+                const r = lastCalculation;
+                const extraLines = [];
+                if (r.closestPoint && Array.isArray(r.closestPoint.details)) {
+                    r.closestPoint.details.forEach((d) => extraLines.push(`• ${d.label}: ${d.value}`));
+                }
+                if (r.closestPoint && r.closestPoint.description) {
+                    extraLines.push(`📝 ملاحظات: ${r.closestPoint.description}`);
+                }
+
+                const text = [
+                    `📍 تقرير العلامة الكيلومترية`,
+                    `🛣️ رقم الطريق: ${r.roadName}`,
+                    `📏 المحطة التقديرية: ${r.interpolatedStation} (${r.interpNote})`,
+                    `📐 البعد عن المسار: ${Math.round(r.distMeters)} م`,
+                    ...extraLines,
+                    `🌐 الإحداثيات: ${r.userLat}, ${r.userLng}`,
+                    `🗺️ خرائط جوجل: https://www.google.com/maps?q=${r.userLat},${r.userLng}`
+                ].filter(Boolean).join('\n');
+
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('تم نسخ بيانات الموقع بنجاح!', 'success');
+            });
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            // =========================================================================
+            // 10. التشغيل الأولي
+            // =========================================================================
+            loadRoutes();
+            initMap();
+            updateUI();
+            zoomToAllRoutes();
+        });
+    </script>
 </body>
 </html>
