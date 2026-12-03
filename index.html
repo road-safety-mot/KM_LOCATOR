@@ -399,6 +399,12 @@ function locateByCoord(groups,lat,lon){
   var sb=null;try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
   function strip(s){return String(s).replace(/‎/g,'');}
   window.KMBridge={parse:function(t){return parseCoord(t);},
+    roadName:function(lat,lon){var best=null,bd=1e9,k=Math.cos(lat*Math.PI/180);
+      S.lines.forEach(function(l){if(!l.n)return;for(var i=0;i<l.p.length-1;i++){
+        var ax=(l.p[i][1]-lon)*k,ay=l.p[i][0]-lat,bx=(l.p[i+1][1]-lon)*k,by=l.p[i+1][0]-lat,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0,
+          px=ax+t*dx,py=ay+t*dy,d=Math.sqrt(px*px+py*py)*111320;if(d<bd){bd=d;best=l.n;}}});
+      return bd<=600?best:null;},
+
     sb:function(){return sb;},user:function(){return S.user;},isAdmin:function(){return S.isAdmin;},
     hasData:function(){return S.rows.length>0;},
     locate:function(lat,lon){
@@ -1219,7 +1225,7 @@ function locateByCoord(groups,lat,lon){
     var h='<div class="wrow2"><button class="btn lt sm" data-a="back">← رجوع</button><b>'+(w.isNew?'عمل جديد':'عمل')+' · '+esc(fmtD(w.work_date))+'</b>'+chip(w.status)+'</div>';
     if(w.observer_name)h+='<div class="wc-s">المراقب: '+esc(w.observer_name)+'</div>';
     if(w.review_note)h+='<div class="wnote">ملاحظة المشرف: '+esc(w.review_note)+'</div>';
-    var dis=(rv||ro)?' disabled':'';
+    var dis=ro?' disabled':'';
     h+='<div class="wrow2"><div class="grow"><label class="l">نوع العمل</label><select id="eType"'+dis+'><option value="">اختر...</option>';
     [['routine','صيانة عادية'],['corrective','صيانة تصحيحية']].forEach(function(c){
       var l=types.filter(function(t){return t.category===c[0];});if(!l.length)return;
@@ -1236,17 +1242,17 @@ function locateByCoord(groups,lat,lon){
     h+='<div class="wsec"><b>الصور</b><div class="pgrid">';
     w.photos.forEach(function(p,i){
       var u=p.local||W.urls[p.path];
-      h+='<div class="pslot'+(p.note&&!p.fixed?' flag':'')+'" data-i="'+i+'"><div class="pl">'+(rv||ro||(cur&&cur.slots&&cur.slots.some(function(s){return s.label===p.label;}))?esc(p.label):'<input class="plbl" data-i="'+i+'" value="'+esc(p.label)+'">')+'</div>'+
+      h+='<div class="pslot'+(p.note&&!p.fixed?' flag':'')+'" data-i="'+i+'"><div class="pl">'+(ro||(cur&&cur.slots&&cur.slots.some(function(s){return s.label===p.label;}))?esc(p.label):'<input class="plbl" data-i="'+i+'" value="'+esc(p.label)+'">')+'</div>'+
         (u?'<img src="'+esc(u)+'" alt="">':'<div class="pempty">لم يتم التصوير</div>')+
         (p.note?'<div class="pnote">'+esc(p.note)+(p.fixed?' ✓ تم الاستبدال':'')+'</div>':'')+
-        '<div class="pbtn">'+(rv?'<button class="btn lt sm" data-a="pnote" data-i="'+i+'">'+(p.note?'تعديل الملاحظة':'ملاحظة')+'</button>'+(p.note?'<button class="btn lt sm" data-a="pnote-x" data-i="'+i+'">إزالة</button>':''):
-          (ro?'':'<button class="btn em sm" data-a="pick" data-i="'+i+'">'+(u?'استبدال':'التقاط / اختيار')+'</button><button class="btn lt sm" data-a="pdel" data-i="'+i+'">✕</button>'))+'</div></div>';
+        '<div class="pbtn">'+(rv?'<button class="btn lt sm" data-a="pnote" data-i="'+i+'">'+(p.note?'تعديل الملاحظة':'ملاحظة')+'</button>'+(p.note?'<button class="btn lt sm" data-a="pnote-x" data-i="'+i+'">إزالة</button>':''):'')+
+          (ro?'':'<button class="btn em sm" data-a="pick" data-i="'+i+'">'+(u?'استبدال':'التقاط / اختيار')+'</button><button class="btn lt sm" data-a="pdel" data-i="'+i+'">✕</button>')+'</div></div>';
     });
-    h+='</div>'+((rv||ro)?'':'<button class="btn lt sm" data-a="padd">+ إضافة خانة صورة</button>')+'</div>';
+    h+='</div>'+(ro?'':'<button class="btn lt sm" data-a="padd">+ إضافة خانة صورة</button>')+'</div>';
     h+='<label class="l">ملاحظات</label><textarea id="eNotes" rows="2"'+dis+'>'+esc(w.notes)+'</textarea>';
     if(rv){
       h+='<label class="l">ملاحظة المشرف على العمل</label><textarea id="eRev" rows="2">'+esc(w.review_note||'')+'</textarea>'+
-        '<div class="wrow2"><button class="btn em" data-a="approve">اعتماد</button><button class="btn dk" data-a="needfix">إرسال للمراقب للتعديل</button></div>';
+        '<div class="wrow2"><button class="btn lt" data-a="adminsave">حفظ التعديلات</button><button class="btn em" data-a="approve">'+(w.status==='approved'?'معتمد ✓ (إعادة اعتماد)':'اعتماد')+'</button><button class="btn dk" data-a="needfix">إرسال للمراقب للتعديل</button></div>';
     }else if(!ro){
       h+='<div class="wrow2"><button class="btn lt" data-a="save">حفظ كمسودة</button><button class="btn em" data-a="submit">إرسال للمراجعة</button></div>'+(w.isNew?'':'<button class="btn lt sm" style="color:var(--red)" data-a="delwork">حذف العمل</button>');
     }else h+='<div class="fb ok">العمل معتمد ولا يمكن تعديله.</div>';
@@ -1284,12 +1290,12 @@ function locateByCoord(groups,lat,lon){
   // GPS / إحداثيات
   function applyLoc(lat,lon){
     var w=W.ed;w.lat=+(+lat).toFixed(6);w.lng=+(+lon).toFixed(6);w.dirty=true;
-    var r=B.hasData()?B.locate(lat,lon):null,el=$('eLoc');
+    var r=B.hasData()?B.locate(lat,lon):null,el=$('eLoc'),rn=B.roadName(lat,lon);
     if(r){
-      w.road_number=r.road||'';w.road_name=r.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
+      w.road_number=r.road||'';w.road_name=rn||r.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
       $('eRoad').value=w.road_number;$('eRName').value=w.road_name;$('eDir').value=w.direction;$('eKm').value=w.km_marker;
       el.className='msg ok';el.textContent='العلامة: كم '+r.km+(r.dist!=null?' · يبعد '+Math.round(r.dist)+' م عن محور الطريق':'');
-    }else{el.className='msg err';el.textContent=B.hasData()?'تعذّر حساب العلامة. أدخلها يدوياً.':'لا توجد مسارات علامات محمّلة. اطلب من المشرف مشاركتها أو أدخل العلامة يدوياً.';}
+    }else{if(rn){w.road_name=rn;$('eRName').value=rn;}el.className='msg err';el.textContent=B.hasData()?'تعذّر حساب العلامة. أدخلها يدوياً.':'لا توجد مسارات علامات محمّلة. اطلب من المشرف مشاركتها أو أدخل العلامة يدوياً.';}
   }
   function gps(){
     if(!navigator.geolocation){toast('المتصفح لا يدعم GPS.','error');return;}
@@ -1326,6 +1332,8 @@ function locateByCoord(groups,lat,lon){
       renderEditor();
     }catch(e){msg('تعذّر رفع الصورة: '+(e.message||e),'err');}
   }
+  function fullRow(w){return {work_date:w.work_date,type_id:w.type_id,type_name:w.type_name,team:w.team||1,road_name:w.road_name||null,road_number:w.road_number||null,direction:w.direction||null,km_marker:w.km_marker||null,km_value:w.km_value,lat:w.lat,lng:w.lng,notes:w.notes||null,
+      photos:w.photos.map(function(p){return {id:p.id,label:p.label,path:p.path||null,note:p.note||'',fixed:!!p.fixed};}),status:w.status};}
   async function persist(status,silent){
     var w=W.ed;
     var row={work_date:w.work_date,type_id:w.type_id,type_name:w.type_name,team:w.team||1,road_name:w.road_name||null,road_number:w.road_number||null,direction:w.direction||null,km_marker:w.km_marker||null,km_value:w.km_value,lat:w.lat,lng:w.lng,notes:w.notes||null,
@@ -1381,12 +1389,15 @@ function locateByCoord(groups,lat,lon){
     // مراجعة المشرف
     if(a==='pnote'){var t=prompt('اكتب الملاحظة على هذه الصورة:',w.photos[+b.dataset.i].note||'');if(t==null)return;w.photos[+b.dataset.i].note=t.trim();w.photos[+b.dataset.i].fixed=false;w.dirty=true;renderEditor();return;}
     if(a==='pnote-x'){w.photos[+b.dataset.i].note='';w.photos[+b.dataset.i].fixed=false;w.dirty=true;renderEditor();return;}
+    if(a==='adminsave'){pull();var rw=fullRow(w);rw.review_note=w.review_note||null;var ra=await sb.from('km_works').update(rw).eq('id',w.id).select().single();
+      if(ra.error||!ra.data){msg('تعذّر الحفظ: '+(ra.error?ra.error.message:''),'err');return;}
+      w.dirty=false;toast('تم حفظ التعديلات.','success');W.ed=null;render();return;}
     if(a==='approve'||a==='needfix'){
-      var open=w.photos.filter(function(p){return p.note&&!p.fixed;}).length;
+      pull();var open=w.photos.filter(function(p){return p.note&&!p.fixed;}).length;
       if(a==='approve'&&open&&!confirm('توجد '+open+' ملاحظة غير معالجة. الاعتماد رغم ذلك؟'))return;
       if(a==='needfix'&&!open&&!w.review_note&&!confirm('لم تكتب أي ملاحظة. الإرسال للتعديل؟'))return;
       if(a==='approve'&&!confirm('اعتماد هذا العمل؟ بعد الاعتماد لا يعدّله المراقب.'))return;
-      var row={photos:w.photos.map(function(p){return {id:p.id,label:p.label,path:p.path||null,note:p.note||'',fixed:!!p.fixed};}),status:a==='approve'?'approved':'needs_fix',review_note:w.review_note||null};
+      var row=fullRow(w);row.status=a==='approve'?'approved':'needs_fix';row.review_note=w.review_note||null;
       var rr=await sb.from('km_works').update(row).eq('id',w.id).select().single();
       if(rr.error||!rr.data){msg('تعذّر الحفظ: '+(rr.error?rr.error.message:''),'err');return;}
       toast(a==='approve'?'تم الاعتماد.':'أُرسلت الملاحظات للمراقب.','success');W.ed=null;render();return;
