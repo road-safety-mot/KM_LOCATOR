@@ -1,291 +1,116 @@
-const AppCore = (() => {
-  const STORAGE_KEYS = {
-    USERS: 'km_sys_users',
-    SESSION: 'km_sys_session',
-    POLICY: 'km_sys_session_policy'
-  };
-
-  // تهيئة حساب مدير النظام الافتراضي
-  function initDefaultAdmin() {
-    let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-    if (!users.some(u => u.role === 'admin')) {
-      users.push({
-        id: 'admin-1',
-        name: 'مدير النظام',
-        identifier: 'admin@system.com',
-        password: 'admin123',
-        role: 'admin',
-        createdBy: 'النظام'
-      });
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    }
+/* منطق قراءة الإحداثيات والعلامات الكيلومترية (دوال عامة) */
+// ==CORE-START==
+var LRM='‎';
+var PALETTE=['#059669','#2563eb','#d97706','#7c3aed','#e11d48','#0891b2','#65a30d','#db2777'];
+function toLatin(s){return String(s).replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/٫/g,'.').replace(/،/g,',');}
+function parseNum(v){
+  if(typeof v==='number') return isFinite(v)?v:null;
+  if(v==null) return null;
+  var m=toLatin(v).replace(',','.').match(/-?\d+(?:\.\d+)?/);
+  return m?parseFloat(m[0]):null;
+}
+// قيمة العلامة: 2200 | KM 2042 | 5+500 (5 كم و500 م) | "طريق 15 KM 2042"
+function parseKmValue(v){
+  if(typeof v==='number') return isFinite(v)?{v:v,plus:false}:null;
+  if(v==null) return null;
+  var s=toLatin(v).replace(/<[^>]*>/g,' ').replace(/(?:طريق|مسار|route|road|hwy|highway)\s*(?:رقم|no\.?|#)?\s*\d+/gi,' ').replace(/,/g,'');
+  var m=s.match(/(\d+)\s*\+\s*(\d{1,3})(?!\d)/);
+  if(m) return {v:parseInt(m[1],10)+parseInt(m[2],10)/1000,plus:true};
+  m=s.match(/(?:km|k\.m|كيلو|كيلومتر|كم|sta|station|محطة)\s*[:=\-]?\s*(\d+(?:\.\d+)?)/i);
+  if(m) return {v:parseFloat(m[1]),plus:false};
+  m=s.match(/\d+(?:\.\d+)?/);
+  return m?{v:parseFloat(m[0]),plus:false}:null;
+}
+function median(a){if(!a.length)return 0;a=a.slice().sort(function(x,y){return x-y});var n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;}
+function detectCols(headers){
+  var h=headers.map(function(x){return String(x==null?'':x).trim().toLowerCase()}),used={};
+  function pick(re){for(var i=0;i<h.length;i++){if(!used[i]&&re.test(h[i])){used[i]=1;return i;}}return -1;}
+  var lat=pick(/lat|عرض|north|شمال/), lon=pick(/lon|lng|طول|east|شرق/);
+  var name=pick(/(اسم|name).*(طريق|road|route)|(طريق|road|route).*(اسم|name)/);
+  var road=pick(/road|route|طريق|مسار/), dir=pick(/direction|dir|اتجاه|إتجاه/);
+  var km=pick(/علامة|كيلو|km|chain|marker|station|محطة|كم/);
+  return {road:road,name:name,dir:dir,km:km,lat:lat,lon:lon};
+}
+// كل القيم الداخلية بالكيلومتر
+function buildRowsFromAoa(aoa,map,unit){
+  var raw=[],skipped=0;
+  for(var i=1;i<aoa.length;i++){
+    var r=aoa[i];
+    if(!r||r.every(function(c){return c===''||c==null})) continue;
+    var mk=map.km>=0?parseKmValue(r[map.km]):null;
+    var la=map.lat>=0?parseNum(r[map.lat]):null, lo=map.lon>=0?parseNum(r[map.lon]):null;
+    if(!mk||la===null||lo===null){skipped++;continue;}
+    raw.push({road:map.road>=0?String(r[map.road]).trim():'',name:map.name>=0?String(r[map.name]).trim():'',dir:map.dir>=0?String(r[map.dir]).trim():'',mk:mk,lat:la,lon:lo});
   }
-
-  // التحقق من صلاحية الجلسة (دائمة أو محددة بوقت يضبطه مدير النظام)
-  function getActiveSession() {
-    const raw = localStorage.getItem(STORAGE_KEYS.SESSION);
-    if (!raw) return null;
-    const session = JSON.parse(raw);
-    const policy = getSessionPolicy();
-
-    if (policy.mode === 'timed' && session.expiresAt && Date.now() > session.expiresAt) {
-      localStorage.removeItem(STORAGE_KEYS.SESSION);
-      alert('انتهت مدة الجلسة المحددة من قبل مدير النظام. يرجى تسجيل الدخول مرة أخرى.');
-      return null;
-    }
-    return session;
+  var swapped=false;
+  if(raw.length){
+    var ma=median(raw.map(function(x){return Math.abs(x.lat)})),mo=median(raw.map(function(x){return Math.abs(x.lon)}));
+    if(ma>90&&mo<=90){swapped=true;raw.forEach(function(x){var t=x.lat;x.lat=x.lon;x.lon=t;});}
   }
-
-  function getSessionPolicy() {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.POLICY) || '{"mode":"permanent","hours":24}');
-  }
-
-  function saveSessionPolicy(e) {
-    e.preventDefault();
-    const current = getActiveSession();
-    if (!current || current.role !== 'admin') return alert('هذه الصلاحية لمدير النظام فقط.');
-
-    const mode = document.getElementById('sessionModeSelect').value;
-    const hours = parseInt(document.getElementById('sessionHoursInput').value, 10) || 24;
-    localStorage.setItem(STORAGE_KEYS.POLICY, JSON.stringify({ mode, hours }));
-    alert('تم حفظ إعدادات الجلسة بنجاح.');
-    closeModal('sessionModal');
-  }
-
-  function toggleSessionHoursInput() {
-    const mode = document.getElementById('sessionModeSelect').value;
-    document.getElementById('sessionHoursGroup').classList.toggle('hidden', mode !== 'timed');
-  }
-
-  // التنقل بين الصفحة الأساسية وصفحة الأعمال + دعم الرابط المباشر ?view=works
-  function switchView(viewName) {
-    document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-
-    const target = document.getElementById(`view-${viewName}`);
-    if (target) target.classList.remove('hidden');
-
-    const activeBtn = document.querySelector(`.nav-btn[data-view="${viewName}"]`);
-    if (activeBtn) activeBtn.classList.add('active');
-
-    // تحديث الرابط بدون إعادة تحميل الصفحة
-    const url = new URL(window.location);
-    url.searchParams.set('view', viewName);
-    window.history.replaceState({}, '', url);
-
-    if (viewName === 'works' && window.WorksModule) {
-      WorksModule.renderWorksTable();
-    }
-  }
-
-  function toggleTopMenu() {
-    document.getElementById('topLeftDropdown').classList.toggle('hidden');
-  }
-
-  function openModal(id) {
-    document.getElementById('topLeftDropdown').classList.add('hidden');
-    document.getElementById(id).classList.remove('hidden');
-
-    if (id === 'tracksManagerModal' && window.LocatorModule) LocatorModule.renderTracksTable();
-    if (id === 'roadDictModal' && window.LocatorModule) LocatorModule.renderRoadDictTable();
-    if (id === 'usersModal') renderUsersTable();
-    if (id === 'sessionModal') {
-      const policy = getSessionPolicy();
-      document.getElementById('sessionModeSelect').value = policy.mode;
-      document.getElementById('sessionHoursInput').value = policy.hours;
-      toggleSessionHoursInput();
-    }
-  }
-
-  function closeModal(id) {
-    document.getElementById(id).classList.add('hidden');
-  }
-
-  // التبديل بين دخول الموظفين (إيميل) ودخول المراقبين (اسم مستخدم)
-  function switchLoginTab(mode) {
-    document.getElementById('loginMode').value = mode;
-    document.querySelectorAll('.tab-btn').forEach((b, i) => {
-      b.classList.toggle('active', (mode === 'staff' && i === 0) || (mode === 'observer' && i === 1));
-    });
-    const label = document.getElementById('loginIdentifierLabel');
-    const input = document.getElementById('loginIdentifier');
-    if (mode === 'observer') {
-      label.textContent = 'اسم المستخدم (للمراقب)';
-      input.placeholder = 'أدخل اسم المستخدم';
-    } else {
-      label.textContent = 'البريد الإلكتروني (مدير نظام / مهندس)';
-      input.placeholder = 'example@domain.com';
-    }
-  }
-
-  function handleLogin(e) {
-    e.preventDefault();
-    const mode = document.getElementById('loginMode').value;
-    const identifier = document.getElementById('loginIdentifier').value.trim().toLowerCase();
-    const password = document.getElementById('loginPassword').value;
-
-    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-    const user = users.find(u => {
-      const roleMatch = mode === 'observer' ? u.role === 'observer' : (u.role === 'admin' || u.role === 'engineer');
-      return roleMatch && u.identifier.toLowerCase() === identifier && u.password === password;
-    });
-
-    if (!user) {
-      return alert('بيانات الدخول غير صحيحة. تأكد من نوع الحساب والبيانات المدخلة.');
-    }
-
-    const policy = getSessionPolicy();
-    const sessionData = {
-      id: user.id,
-      name: user.name,
-      role: user.role,
-      expiresAt: policy.mode === 'timed' ? Date.now() + (policy.hours * 3600 * 1000) : null
-    };
-
-    localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(sessionData));
-    closeModal('loginModal');
-    updateAuthUI();
-
-    // توجيه المراقب مباشرة لصفحة الأعمال عند تسجيل الدخول
-    if (user.role === 'observer') {
-      switchView('works');
-    }
-  }
-
-  function logout() {
-    localStorage.removeItem(STORAGE_KEYS.SESSION);
-    document.getElementById('topLeftDropdown').classList.add('hidden');
-    updateAuthUI();
-  }
-
-  // إنشاء المستخدمين (المهندسين بواسطة المدير، والمراقبين بواسطة المهندس أو المدير)
-  function createUser(e, targetRole) {
-    e.preventDefault();
-    const current = getActiveSession();
-    if (!current) return alert('يجب تسجيل الدخول أولاً.');
-
-    let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-    let newUser;
-
-    if (targetRole === 'engineer') {
-      if (current.role !== 'admin') return alert('فقط مدير النظام يملك صلاحية إضافة مهندسين.');
-      newUser = {
-        id: 'eng-' + Date.now(),
-        name: document.getElementById('engName').value.trim(),
-        identifier: document.getElementById('engEmail').value.trim().toLowerCase(),
-        password: document.getElementById('engPass').value,
-        role: 'engineer',
-        createdBy: current.name
-      };
-    } else {
-      if (current.role !== 'admin' && current.role !== 'engineer') {
-        return alert('ليس لديك صلاحية إضافة مراقبين.');
-      }
-      newUser = {
-        id: 'obs-' + Date.now(),
-        name: document.getElementById('obsDisplayName').value.trim(),
-        identifier: document.getElementById('obsUsername').value.trim().toLowerCase(),
-        password: document.getElementById('obsPass').value,
-        role: 'observer',
-        createdBy: current.name
-      };
-    }
-
-    if (users.some(u => u.identifier === newUser.identifier)) {
-      return alert('اسم المستخدم أو البريد الإلكتروني مسجل مسبقاً.');
-    }
-
-    users.push(newUser);
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    e.target.reset();
-    renderUsersTable();
-    alert('تم إنشاء الحساب بنجاح.');
-  }
-
-  function deleteUser(userId) {
-    const current = getActiveSession();
-    if (!current || (current.role !== 'admin' && current.role !== 'engineer')) return;
-    let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-    users = users.filter(u => u.id !== userId && u.id !== 'admin-1');
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    renderUsersTable();
-  }
-
-  function renderUsersTable() {
-    const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
-    const tbody = document.getElementById('usersTableBody');
-    const roleNames = { admin: 'مدير النظام', engineer: 'مهندس', observer: 'مراقب' };
-
-    tbody.innerHTML = users.map(u => `
-      <tr>
-        <td>${u.name}</td>
-        <td>${u.identifier}</td>
-        <td><span class="badge">${roleNames[u.role]}</span></td>
-        <td>${u.createdBy}</td>
-        <td>
-          ${u.id !== 'admin-1' ? `<button class="btn btn-danger btn-sm" onclick="AppCore.deleteUser('${u.id}')">حذف</button>` : '—'}
-        </td>
-      </tr>
-    `).join('');
-  }
-
-  function updateAuthUI() {
-    const session = getActiveSession();
-    const roleNames = { admin: 'مدير النظام', engineer: 'مهندس', observer: 'مراقب' };
-
-    document.getElementById('roleBadge').textContent = session ? roleNames[session.role] : 'زائر';
-    document.getElementById('authMenuSection').classList.toggle('hidden', !!session);
-    document.getElementById('loggedInMenuSection').classList.toggle('hidden', !session);
-    document.getElementById('worksAuthWarning').classList.toggle('hidden', !!session);
-
-    if (session) {
-      document.getElementById('currentUserName').textContent = session.name;
-      document.getElementById('currentUserRoleText').textContent = roleNames[session.role];
-
-      const canManageUsers = session.role === 'admin' || session.role === 'engineer';
-      document.getElementById('usersAdminBtn').classList.toggle('hidden', !canManageUsers);
-      document.getElementById('addEngineerBox').classList.toggle('hidden', session.role !== 'admin');
-      document.getElementById('sessionSettingsBtn').classList.toggle('hidden', session.role !== 'admin');
-    }
-  }
-
-  function copyObserverLink() {
-    const link = document.getElementById('observerDirectLink').textContent;
-    navigator.clipboard.writeText(link);
-    alert('تم نسخ الرابط المباشر للمراقبين!');
-  }
-
-  // تهيئة التطبيق عند التحميل
-  window.addEventListener('DOMContentLoaded', () => {
-    initDefaultAdmin();
-    updateAuthUI();
-
-    const baseUrl = window.location.origin + window.location.pathname;
-    document.getElementById('observerDirectLink').textContent = `${baseUrl}?view=works`;
-
-    // التحقق من الرابط المباشر (?view=works)
-    const params = new URLSearchParams(window.location.search);
-    const requestedView = params.get('view');
-    if (requestedView === 'works') {
-      switchView('works');
-    } else {
-      switchView('home');
-    }
+  var rows=[];
+  raw.forEach(function(x){
+    if(Math.abs(x.lat)>90||Math.abs(x.lon)>180){skipped++;return;}
+    rows.push({road:x.road,name:x.name,dir:x.dir,lat:x.lat,lon:x.lon,v:(x.mk.plus||unit!=='m')?x.mk.v:x.mk.v/1000});
   });
-
-  return {
-    getActiveSession,
-    switchView,
-    toggleTopMenu,
-    openModal,
-    closeModal,
-    switchLoginTab,
-    handleLogin,
-    logout,
-    createUser,
-    deleteUser,
-    saveSessionPolicy,
-    toggleSessionHoursInput,
-    copyObserverLink
-  };
-})();
+  return {rows:rows,skipped:skipped,swapped:swapped};
+}
+function buildGroups(rows){
+  var g={};
+  rows.forEach(function(r){var k=r.road+'\u0001'+r.dir;(g[k]=g[k]||{road:r.road,dir:r.dir,pts:[]}).pts.push(r);});
+  Object.keys(g).forEach(function(k){
+    var p=g[k].pts.sort(function(a,b){return a.v-b.v}),u=[];
+    p.forEach(function(x){if(!u.length||Math.abs(u[u.length-1].v-x.v)>1e-9)u.push(x);});
+    g[k].pts=u;
+  });
+  return g;
+}
+function detectUnitAoa(aoa,map){
+  var g=buildGroups(buildRowsFromAoa(aoa,map,'km').rows),d=[];
+  Object.keys(g).forEach(function(k){var p=g[k].pts;for(var i=1;i<p.length;i++){var x=p[i].v-p[i-1].v;if(x>0)d.push(x);}});
+  return median(d)>=50?'m':'km';
+}
+function pad3(n){return ('00'+n).slice(-3);}
+function fmtChain(K){
+  var km=Math.floor(K+1e-9),m=Math.round((K-km)*1000);
+  if(m>=1000){km++;m=0;}
+  return {main:LRM+km+'+'+pad3(m)+LRM,alt:LRM+K.toFixed(3)+LRM+' كم'};
+}
+function locateByMarker(group,M,offsetM){
+  var p=group.pts,found=false;
+  for(var i=0;i<p.length;i++){if(Math.abs(p[i].v-M)<1e-6){found=true;M=p[i].v;break;}}
+  if(!found) return {error:'العلامة '+M+' غير موجودة في هذا الطريق/الاتجاه. المتوفر من '+p[0].v+' إلى '+p[p.length-1].v+' كم.'};
+  var K=M+offsetM/1000;
+  if(K<p[0].v-1e-9||K>p[p.length-1].v+1e-9) return {error:'الموقع خارج نطاق العلامات المسجلة لهذا الطريق.'};
+  for(var j=0;j<p.length;j++){
+    if(Math.abs(p[j].v-K)<1e-9) return {lat:p[j].lat,lon:p[j].lon,K:K,a:p[j],b:p[j],t:0,gap:0};
+    if(j<p.length-1&&p[j].v<K&&K<p[j+1].v){
+      var a=p[j],b=p[j+1],t=(K-a.v)/(b.v-a.v);
+      return {lat:a.lat+t*(b.lat-a.lat),lon:a.lon+t*(b.lon-a.lon),K:K,a:a,b:b,t:t,gap:b.v-a.v};
+    }
+  }
+  return {error:'تعذر تحديد الموقع.'};
+}
+function projXY(lat,lon,lat0){return {x:lon*Math.cos(lat0*Math.PI/180)*111320,y:lat*110574};}
+function distM(lat1,lon1,lat2,lon2){
+  var R=6371008.8,r=Math.PI/180,dLa=(lat2-lat1)*r,dLo=(lon2-lon1)*r;
+  var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function locateByCoord(groups,lat,lon){
+  var res=[];
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k],p=g.pts,best=null,P=projXY(lat,lon,lat);
+    for(var i=0;i<p.length-1;i++){
+      var a=p[i],b=p[i+1];
+      if(b.v-a.v>20) continue;
+      var A=projXY(a.lat,a.lon,lat),B=projXY(b.lat,b.lon,lat),dx=B.x-A.x,dy=B.y-A.y,L2=dx*dx+dy*dy;
+      var t=L2?((P.x-A.x)*dx+(P.y-A.y)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+      var d=Math.hypot(P.x-(A.x+t*dx),P.y-(A.y+t*dy));
+      if(!best||d<best.dist) best={g:g,a:a,b:b,t:t,dist:d,K:a.v+t*(b.v-a.v),gap:b.v-a.v};
+    }
+    if(best) res.push(best);
+  });
+  res.sort(function(x,y){return x.dist-y.dist});
+  return res;
+}
+// ==CORE-END==
