@@ -259,7 +259,7 @@
   }
 
   function checkSessionExpiry(){
-    if(!S.user || S.role==='admin') return; // مدير النظام لا يُطرد تلقائياً
+    if(!S.user || S.role==='admin') return;
     var pol=S.role==='engineer'?S.sessionPolicies.engineer:S.sessionPolicies.observer;
     if(pol && pol.mode==='timed'){
       var loginAt=parseInt(localStorage.getItem('kmloc.loginAt')||'0',10);
@@ -284,7 +284,6 @@
       return;
     }
 
-    // البحث في قائمة المستخدمين المسجلين لمعرفة هل هو مراقب أم مهندس
     var found=S.managedUsers.find(function(x){
       return x.identifier.toLowerCase()===u || (x.email&&x.email.toLowerCase()===u);
     });
@@ -608,7 +607,7 @@
     $('loginBtn').disabled=false;
     if(r.error){
       er.hidden=false;var m=String(r.error.message||'');
-      er.textContent=/not confirmed/i.test(m)?'الحساب غير مؤكَّد. فعّل الحساب من لوحة التحكم.':/invalid login/i.test(m)?'اسم المستخدم أو الرقم السري غير صحيح.':'تعذّر الدخول: '+m;
+      er.textContent=/not confirmed/i.test(m)?'الحساب غير مؤكَّد. أوقف Confirm email في Supabase.':/invalid login/i.test(m)?'اسم المستخدم أو الرقم السري غير صحيح.':'تعذّر الدخول: '+m;
       return;
     }
     $('loginPw').value='';
@@ -663,7 +662,6 @@
   function shownIds(){try{return JSON.parse(localStorage.getItem(SKEY)||'[]')||[];}catch(e){return [];}}
   function isSourceHidden(s){
     if(hiddenIds().indexOf(s.id)>=0) return true;
-    // إذا كان مشتركاً من غير مدير النظام وليس ملكي ولم أقم بإظهاره يدوياً -> مخفي افتراضياً
     if(s.remote && s.shared && !s.byAdmin && !s.mine && shownIds().indexOf(s.id)<0) return true;
     return false;
   }
@@ -708,7 +706,6 @@
     S.roadDict={};
     S.sources.forEach(function(s){
       if(isSourceHidden(s))return;
-      // بناء قاموس الطرق من أي ملف مفعّل يحتوي على اسم طريق أو سرعة
       if(s.type==='xlsx'){
         srcDictRows(s).forEach(function(d){
           var prev=S.roadDict[d.road]||{};
@@ -808,17 +805,19 @@
   }
   function fb(msg,type){var f=$('fb');if(!f)return;f.hidden=false;f.className='fb '+(type||'info');f.textContent=msg;}
 
-  // معالجة رفع الملفات (مصلّحة بالكامل وتدعم ملفات النقاط + ملفات الطرق والسرعات + ضبط الأعمدة)
+  // معالجة رفع الملفات (مع مهلة زمنية 12 ثانية لمنع التعليق نهائياً)
   async function handleFiles(files){
     if(!files||!files.length)return;
     fb('جاري معالجة '+files.length+' ملف...','info');
+    await new Promise(function(r){setTimeout(r,50);});
+
     var addedPts=0,addedDict=0,addedLines=0,notes=[],before=S.sources.length,needManualCols=false;
 
     for(var i=0;i<files.length;i++){
       var f=files[i],ln=f.name.toLowerCase(),base=f.name.replace(/\.(xlsx|xls|csv|kmz|kml)$/i,'');
       try{
         if(/\.(xlsx|xls|csv)$/.test(ln)){
-          if(typeof XLSX==='undefined')throw new Error('تعذر تحميل مكتبة Excel.');
+          if(typeof XLSX==='undefined')throw new Error('مكتبة Excel غير محمّلة. تأكد من اتصال الإنترنت وأعد تحديث الصفحة.');
           var buf=await f.arrayBuffer();
           var wb=XLSX.read(buf,{type:'array'});
           wb.SheetNames.forEach(function(n){
@@ -833,7 +832,7 @@
             }
           });
         }else if(/\.kmz$/.test(ln)){
-          if(typeof JSZip==='undefined')throw new Error('تعذر تحميل مكتبة KMZ.');
+          if(typeof JSZip==='undefined')throw new Error('مكتبة KMZ غير محمّلة. تأكد من اتصال الإنترنت.');
           var zip=await JSZip.loadAsync(await f.arrayBuffer()),rows=[],lines=[];
           var names=Object.keys(zip.files).filter(function(n){return /\.kml$/i.test(n)&&!zip.files[n].dir;});
           for(var k=0;k<names.length;k++){var tx=await zip.files[names[k]].async('string');rows=rows.concat(kmlText(tx,base));lines=lines.concat(kmlLines(tx));}
@@ -844,22 +843,40 @@
           var tx2=await f.text(),r2=kmlText(tx2,base),l2=thinLines(kmlLines(tx2));
           if(r2.length||l2.length){S.sources.push({id:newId(),name:f.name,type:'kml',rows:r2,lines:l2,byAdmin:(S.role==='admin')});addedPts+=r2.length;addedLines+=l2.length;}
           else notes.push('«'+f.name+'»: لا توجد نقاط أو مسارات.');
+        }else{
+          notes.push('«'+f.name+'»: صيغة غير مدعومة.');
         }
-      }catch(err){notes.push('خطأ في «'+f.name+'»: '+err.message);}
+      }catch(err){
+        notes.push('خطأ في «'+f.name+'»: '+(err.message||err));
+      }
     }
 
     var fresh=S.sources.splice(before);
     if(S.user&&sb&&fresh.length){
+      fb('جاري حفظ البيانات في السحابة...','info');
       try{
         var wantShare=$('tgtShared').checked;
-        var res=await sb.from('km_tracks').insert(fresh.map(function(x){return {name:x.name,payload:ser(x),shared:wantShare};})).select(COLS);
+        var payloadRows=fresh.map(function(x){
+          return {
+            owner: S.user.id,
+            owner_name: S.user.name,
+            name: x.name,
+            payload: ser(x),
+            shared: wantShare
+          };
+        });
+        var uploadPromise=sb.from('km_tracks').insert(payloadRows).select(COLS);
+        var timeoutPromise=new Promise(function(_,rej){setTimeout(function(){rej(new Error('انتهت مهلة الاتصال بالسحابة (تأكد من حجم الملف أو صلاحيات الجدول)'));},12000);});
+        var res=await Promise.race([uploadPromise,timeoutPromise]);
+
         if(res.error){
-          notes.push('حُفظ محلياً على الجهاز ('+res.error.message+').');
+          notes.push('تم الحفظ على جهازك فقط (خطأ سحابي: '+res.error.message+').');
           S.sources=S.sources.concat(fresh);
         }else{
           S.sources=S.sources.concat((res.data||[]).map(fromRow));
         }
       }catch(e){
+        notes.push('تم الحفظ على جهازك فقط ('+(e.message||e)+').');
         S.sources=S.sources.concat(fresh);
       }
     }else{
@@ -962,7 +979,7 @@
 
       if(s.type==='xlsx'&&mod){
         var det=document.createElement('details');
-        if(rows.length===0 && dictRows.length===0) det.open=true; // يفتح تلقائياً إذا لم يتعرف على الأعمدة
+        if(rows.length===0 && dictRows.length===0) det.open=true;
         var sm=document.createElement('summary');sm.textContent='ضبط الأعمدة والوحدة';det.appendChild(sm);
         var headers=(s.aoa[0]||[]).map(function(x){return x==null?'':x});
         var g=document.createElement('div');g.className='grid2';
