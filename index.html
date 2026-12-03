@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261204a">
+<link rel="stylesheet" href="css/app.css?v=20261203a">
 </head>
 <body>
 
@@ -15,39 +15,14 @@
   <div class="wrap hrow">
     <div class="brand">
       <div class="logo"><svg viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg></div>
-      <div>
-        <h1>راصد العلامات الكيلومترية</h1>
-        <div class="sub" id="userRoleSub">مهندسو السلامة المرورية والطرق - تبوك</div>
-      </div>
+      <div><h1>راصد العلامات الكيلومترية</h1><div class="sub">مهندسو السلامة المرورية والطرق - تبوك</div></div>
     </div>
-
-    <!-- زر الأعمال في منتصف الشريط العلوي كما كان أصلاً -->
-    <button id="openWorks" type="button" class="btn lt sm center-works-btn" hidden>🛠 الأعمال</button>
-
-    <!-- الزاوية العلوية اليسرى -->
-    <div class="menu-box">
-      <button id="topMenuBtn" type="button" class="btn em sm">
-        <svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        <span id="routesCount">المسارات (0)</span>
-      </button>
-      <div id="topDropdown" class="top-dropdown" hidden>
-        <div id="ddUserHeader" class="dd-head" hidden>
-          <b id="ddUserName"></b>
-        </div>
-        <button type="button" id="ddLoginBtn" class="dd-item">🔐 تسجيل الدخول</button>
-        <button type="button" id="ddRoutesBtn" class="dd-item">🛣️ إدارة المسارات والملفات</button>
-        <button type="button" id="ddWorksBtn" class="dd-item" hidden>🛠 صفحة الأعمال والتقارير</button>
-        <button type="button" id="ddObsManageBtn" class="dd-item" hidden>👷 إدارة المراقبين</button>
-        <button type="button" id="ddAdminDashBtn" class="dd-item" hidden>⚙️ لوحة تحكم مدير النظام</button>
-        <button type="button" id="ddCopyObsBtn" class="dd-item">🔗 نسخ رابط المراقبين المباشر</button>
-        <button type="button" id="ddLogoutBtn" class="dd-item danger" hidden>🚪 تسجيل الخروج</button>
-      </div>
-    </div>
+    <button id="openWorks" type="button" class="btn lt sm" hidden>🛠 الأعمال</button>
+    <button id="openRoutes" type="button" class="btn em sm"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg><span id="routesCount">المسارات (0)</span></button>
   </div>
 </header>
 
-<!-- الواجهة الرئيسية (الخريطة والبحث) -->
-<main id="mainAppView">
+<main>
   <!-- 1) الخريطة -->
   <section class="card mapcard">
     <div class="mapwrap">
@@ -102,12 +77,7 @@
   <!-- 3) النتيجة -->
   <section id="result" class="res" hidden>
     <div class="res-top">
-      <div>
-        <span class="eyebrow">رقم الطريق</span>
-        <h2 id="rRoad">--</h2>
-        <div class="rname" id="rName"></div>
-        <div class="rspeed" id="rSpeed" hidden></div>
-      </div>
+      <div><span class="eyebrow">رقم الطريق</span><h2 id="rRoad">--</h2><div class="rname" id="rName"></div></div>
       <div class="distbox" id="distBox"><span>البعد عن محور الطريق</span><b id="rDist" dir="ltr">-- م</b></div>
     </div>
     <div class="chain"><span class="small">العلامة الكيلومترية</span><div class="num" id="rChain" dir="ltr">--</div><span class="small" id="rDir"></span></div>
@@ -124,164 +94,43 @@
   </section>
 </main>
 
-<!-- ==================== صفحة Dashboard المستقلة لمدير النظام ==================== -->
-<section id="adminDashboardView" class="dash-page" hidden>
-  <div class="dash-wrap">
-    <div class="dash-top">
-      <div>
-        <h2>لوحة تحكم مدير النظام</h2>
-        <p>إدارة المهندسين والمراقبين والتحكم المنفصل بمدة الجلسات</p>
-      </div>
-      <button type="button" id="closeAdminDashBtn" class="btn lt">← العودة للخريطة</button>
-    </div>
-
-    <!-- 1) التحكم المنفصل بمدة الجلسات -->
-    <div class="card pad stack">
-      <h3 style="margin:0;font-size:1rem">⏱️ التحكم بمدة تسجيل الدخول (الجلسات)</h3>
-      <div class="grid2">
-        <div class="src">
-          <h5 style="margin:0 0 8px">جلسة المهندسين</h5>
-          <label class="l">نظام الجلسة</label>
-          <select id="engSessionMode">
-            <option value="permanent">تسجيل دخول دائم</option>
-            <option value="timed">محدد بمدة زمنية (ساعات)</option>
-          </select>
-          <div id="engHoursWrap" style="margin-top:8px" hidden>
-            <label class="l">عدد الساعات للمهندسين</label>
-            <input type="number" id="engSessionHours" min="1" max="720" value="24">
-          </div>
-        </div>
-
-        <div class="src">
-          <h5 style="margin:0 0 8px">جلسة المراقبين</h5>
-          <label class="l">نظام الجلسة</label>
-          <select id="obsSessionMode">
-            <option value="permanent">تسجيل دخول دائم</option>
-            <option value="timed">محدد بمدة زمنية (ساعات)</option>
-          </select>
-          <div id="obsHoursWrap" style="margin-top:8px" hidden>
-            <label class="l">عدد الساعات للمراقبين</label>
-            <input type="number" id="obsSessionHours" min="1" max="720" value="12">
-          </div>
-        </div>
-      </div>
-      <button type="button" id="saveDashSessionsBtn" class="btn em">حفظ إعدادات الجلسات</button>
-    </div>
-
-    <!-- 2) إضافة مهندس جديد -->
-    <div class="card pad stack">
-      <h3 style="margin:0;font-size:1rem">👷‍♂️ إضافة حساب مهندس جديد</h3>
-      <div class="grid2">
-        <div><label class="l">اسم المهندس</label><input type="text" id="dashEngName" placeholder="الاسم الكامل"></div>
-        <div><label class="l">البريد الإلكتروني</label><input type="text" id="dashEngEmail" class="ltr" placeholder="engineer@domain.com"></div>
-      </div>
-      <div><label class="l">الرقم السري (6 خانات فأكثر)</label><input type="password" id="dashEngPw" class="auth-input" placeholder="••••••"></div>
-      <button type="button" id="dashCreateEngBtn" class="btn dk">إنشاء حساب المهندس</button>
-    </div>
-
-    <!-- 3) إضافة مراقب جديد من الداشبورد -->
-    <div class="card pad stack">
-      <h3 style="margin:0;font-size:1rem">🦺 إضافة حساب مراقب جديد</h3>
-      <div class="grid2">
-        <div><label class="l">اسم المراقب</label><input type="text" id="dashObsName" placeholder="الاسم الكامل"></div>
-        <div><label class="l">اسم المستخدم للدخول</label><input type="text" id="dashObsUser" class="ltr" placeholder="username"></div>
-      </div>
-      <div><label class="l">الرقم السري (6 خانات فأكثر)</label><input type="password" id="dashObsPw" class="auth-input" placeholder="••••••"></div>
-      <button type="button" id="dashCreateObsBtn" class="btn em">إنشاء حساب المراقب</button>
-    </div>
-
-    <!-- 4) قائمة جميع المستخدمين -->
-    <div class="card pad stack">
-      <h3 style="margin:0;font-size:1rem">👥 قائمة المهندسين والمراقبين المسجلين</h3>
-      <div id="dashUsersList" class="stack"></div>
-    </div>
-  </div>
-</section>
-
-<!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
-
-<!-- 1) نافذة تسجيل الدخول البسيطة والمتناسقة -->
-<div id="loginModal" class="modal" hidden>
-  <div class="sheet" style="max-width:410px">
-    <div class="sh-head">
-      <div><h3>تسجيل الدخول</h3></div>
-      <button type="button" data-close="loginModal" aria-label="إغلاق">&times;</button>
-    </div>
-    <div class="sh-body">
-      <div class="stack">
-        <div>
-          <label class="l" for="loginUser">اسم المستخدم</label>
-          <input type="text" id="loginUser" class="auth-input" placeholder="أدخل اسم المستخدم" autocomplete="username" autocapitalize="none">
-        </div>
-        <div>
-          <label class="l" for="loginPw">الرقم السري</label>
-          <input type="password" id="loginPw" class="auth-input" placeholder="أدخل الرقم السري" autocomplete="current-password">
-        </div>
-        <button id="loginBtn" type="button" class="btn em full">دخول</button>
-        <button id="forgotPwBtn" type="button" class="forgot-link">نسيت الرقم السري؟</button>
-      </div>
-      <div class="fb info" id="forgotInfo" hidden></div>
-      <div class="fb err" id="lockErr" hidden></div>
-    </div>
-  </div>
-</div>
-
-<!-- 2) نافذة إدارة المسارات والملفات (مدمج معها ملفات الطرق والسرعات وضبط الأعمدة) -->
-<div id="routesModal" class="modal" hidden>
-  <div class="sheet">
-    <div class="sh-head">
-      <div><h3>إدارة المسارات والملفات</h3><p>رفع ملفات العلامات والطرق (Excel / CSV / KMZ / KML)</p></div>
-      <button id="closeRoutes" type="button" aria-label="إغلاق">&times;</button>
-    </div>
-    <div class="sh-body">
-      <div class="drop" id="drop">
-        <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv,.kmz,.kml" hidden>
-        <button id="upload" type="button" class="btn em full" style="padding:12px">📤 رفع ملف Excel / CSV أو KMZ / KML</button>
-        <label id="tgtRow" style="font-size:.8rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:6px"><input type="checkbox" id="tgtShared"> مشاركة مع الجميع عند الرفع</label>
-        <div style="font-size:.72rem;color:var(--mute)" id="tgtHint">بدون دخول: ما ترفعه يبقى على جهازك ولا يراه أحد.</div>
-        <button type="button" id="tpl" class="btn lt full">📥 تحميل نموذج Excel جاهز</button>
-        <div class="fb info" id="fb" hidden></div>
-      </div>
-      <div>
-        <div class="links">
-          <b style="font-size:.8rem">الملفات والمسارات:</b>
-          <span id="admLinks"><button id="demo" type="button" style="color:var(--em)">بيانات تجريبية</button> &nbsp; <button id="clearAll" type="button">مسح ملفات الجهاز</button></span>
-        </div>
-        <div id="srcList" class="stack" style="margin-top:8px"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 3) نافذة إدارة المراقبين (للمهندس) -->
-<div id="obsManageModal" class="modal" hidden>
-  <div class="sheet">
-    <div class="sh-head">
-      <div><h3>إدارة المراقبين</h3><p>إضافة حسابات سريعة للمراقبين التابعين لك</p></div>
-      <button type="button" data-close="obsManageModal" aria-label="إغلاق">&times;</button>
-    </div>
-    <div class="sh-body">
-      <div class="stack">
-        <div><label class="l">اسم المراقب</label><input type="text" id="engObsName" placeholder="الاسم الكامل للمراقب"></div>
-        <div><label class="l">اسم المستخدم للدخول</label><input type="text" id="engObsUser" class="ltr" placeholder="اسم المستخدم" autocapitalize="none"></div>
-        <div><label class="l">الرقم السري</label><input type="password" id="engObsPw" class="auth-input" placeholder="6 خانات فأكثر"></div>
-        <button type="button" id="engCreateObsBtn" class="btn em full">إنشاء حساب مراقب</button>
-      </div>
-      <div id="engObsList" class="stack"></div>
-    </div>
-  </div>
-</div>
-
-<!-- 4) شاشة الأعمال والتقارير (محسّنة بالكامل للجوال) -->
+<!-- شاشة المسارات -->
 <div id="worksModal" class="modal" hidden>
-  <div class="sheet works-sheet">
-    <div class="sh-head">
-      <div><h3>أعمال الصيانة والتقارير</h3><p>العادية والتصحيحية · صور · تقرير يومي</p></div>
-      <button id="closeWorks" type="button" aria-label="إغلاق">&times;</button>
-    </div>
+  <div class="sheet" style="max-height:96vh;height:96vh">
+    <div class="sh-head"><div><h3>أعمال الصيانة</h3><p>العادية والتصحيحية · صور · تقرير يومي</p></div><button id="closeWorks" type="button" aria-label="إغلاق">&times;</button></div>
     <div id="wTabs" class="wtabs"></div>
     <div class="sh-body" id="wBody"></div>
     <div id="wMsg" class="fb info" hidden style="margin:0 14px 12px"></div>
+  </div>
+</div>
+
+<div id="routesModal" class="modal" hidden>
+  <div class="sheet">
+    <div class="sh-head"><div><h3>المسارات ورفع الملفات</h3><p>Excel (.xlsx .xls .csv) و KMZ / KML</p></div><button id="closeRoutes" type="button" aria-label="إغلاق">&times;</button></div>
+    <div class="sh-body">
+      <div id="lockBox" class="stack">
+        <div class="fb info" id="lockInfo">سجّل الدخول لتُحفظ مساراتك في حسابك ويمكنك مشاركتها مع الجميع. بدون دخول تبقى المسارات على جهازك فقط.</div>
+        <div id="loginRow" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" id="loginUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" style="flex:1;min-width:120px">
+          <input type="password" id="loginPw" placeholder="كلمة السر" autocomplete="current-password" style="flex:1;min-width:120px">
+          <button id="loginBtn" type="button" class="btn em">دخول</button>
+        </div>
+        <div id="logoutRow" hidden style="display:none;gap:8px;align-items:center"><b id="whoName" style="flex:1"></b><button id="logoutBtn" type="button" class="btn lt sm">خروج</button></div>
+        <div class="fb err" id="lockErr" hidden></div>
+      </div>
+      <div class="drop" id="drop">
+        <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv,.kmz,.kml" hidden>
+        <button id="upload" type="button" class="btn em full" style="padding:12px">رفع ملف Excel / CSV أو KMZ / KML</button>
+        <label id="tgtRow" style="font-size:.8rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:6px"><input type="checkbox" id="tgtShared"> مشاركة مع الجميع عند الرفع</label>
+        <div style="font-size:.72rem;color:var(--mut,#64748b)" id="tgtHint">بدون دخول: ما ترفعه يبقى على جهازك ولا يراه أحد.</div>
+        <button id="tpl" type="button" class="btn lt full">تحميل نموذج Excel جاهز</button>
+        <div class="fb info" id="fb" hidden></div>
+      </div>
+      <div>
+        <div class="links"><b style="font-size:.8rem">المسارات:</b><span id="admLinks"><button id="demo" type="button" style="color:var(--em)">بيانات تجريبية</button> &nbsp; <button id="clearAll" type="button">مسح ملفات الجهاز</button></span></div>
+        <div id="srcList" class="stack" style="margin-top:8px"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -290,9 +139,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/core.js?v=20261204a"></script>
-<script src="js/locator.js?v=20261204a"></script>
-<script src="js/works.js?v=20261204a"></script>
-<script src="js/report.js?v=20261204a"></script>
+<script src="js/core.js?v=20261203a"></script>
+<script src="js/locator.js?v=20261203a"></script>
+<script src="js/works.js?v=20261203a"></script>
+<script src="js/report.js?v=20261203a"></script>
 </body>
 </html>
