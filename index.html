@@ -121,7 +121,7 @@
   <div class="wrap hrow">
     <div class="brand">
       <div class="logo"><svg viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg></div>
-      <div><h1>راصد العلامات الكيلومترية</h1><div class="sub">ادارة المرور و السلامة - تبوك</div></div>
+      <div><h1>راصد العلامات الكيلومترية</h1><div class="sub">مهندسو السلامة المرورية والطرق - تبوك</div></div>
     </div>
     <button id="openRoutes" type="button" class="btn em sm"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg><span id="routesCount">المسارات (0)</span></button>
   </div>
@@ -204,21 +204,23 @@
     <div class="sh-head"><div><h3>المسارات ورفع الملفات</h3><p>Excel (.xlsx .xls .csv) و KMZ / KML</p></div><button id="closeRoutes" type="button" aria-label="إغلاق">&times;</button></div>
     <div class="sh-body">
       <div id="lockBox" class="stack">
-        <div class="fb info" id="lockInfo">الملفات محفوظة في قاعدة البيانات ويراها الجميع. الإضافة والحذف لمشرف النظام فقط.</div>
+        <div class="fb info" id="lockInfo">ملفاتك الشخصية تظهر لك فقط. مسارات المشرف تظهر للجميع ولا يحذفها غيره.</div>
         <div id="lockRow" style="display:flex;gap:8px">
           <input type="password" id="lockPw" placeholder="كلمة سر المشرف" autocomplete="current-password" style="flex:1">
           <button id="lockBtn" type="button" class="btn em">دخول المشرف</button>
         </div>
         <div class="fb err" id="lockErr" hidden></div>
       </div>
-      <div class="drop" id="drop" hidden>
+      <div class="drop" id="drop">
         <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv,.kmz,.kml" hidden>
         <button id="upload" type="button" class="btn em full" style="padding:12px">رفع ملف Excel / CSV أو KMZ / KML</button>
+        <label id="tgtRow" hidden style="font-size:.8rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:6px"><input type="checkbox" id="tgtShared" checked> إضافة للجميع (ظاهرة لكل المستخدمين، ولا يحذفها غيرك)</label>
+        <div style="font-size:.72rem;color:var(--mut,#64748b)" id="tgtHint">ما ترفعه هنا يظهر لك أنت فقط، ولا يراه أحد غيرك.</div>
         <button id="tpl" type="button" class="btn lt full">تحميل نموذج Excel جاهز</button>
         <div class="fb info" id="fb" hidden></div>
       </div>
       <div>
-        <div class="links"><b style="font-size:.8rem">الملفات المحفوظة:</b><span id="admLinks" hidden><button id="demo" type="button" style="color:var(--em)">بيانات تجريبية</button> &nbsp; <button id="clearAll" type="button">مسح الكل</button></span></div>
+        <div class="links"><b style="font-size:.8rem">المسارات:</b><span id="admLinks"><button id="demo" type="button" style="color:var(--em)">بيانات تجريبية</button> &nbsp; <button id="clearAll" type="button">مسح الكل</button></span></div>
         <div id="srcList" class="stack" style="margin-top:8px"></div>
       </div>
     </div>
@@ -543,33 +545,32 @@ function locateByCoord(groups,lat,lon){
   }
 
   // ======================= الملفات =======================
+  function ser(s){return s.type==='xlsx'?{id:s.id,name:s.name,type:'xlsx',aoa:s.aoa,map:s.map,unit:s.unit}:{id:s.id,name:s.name,type:'kml',rows:s.rows};}
   function save(){
-    if(!S.admin)return;
-    var keep0=null;
-    try{
-      var keep=S.sources.filter(function(s){return !s.demo;}).map(function(s){return s.type==='xlsx'?{id:s.id,name:s.name,type:'xlsx',aoa:s.aoa,map:s.map,unit:s.unit}:{id:s.id,name:s.name,type:'kml',rows:s.rows};});
-      keep0=keep;
-      try{localStorage.setItem(KEY,JSON.stringify(keep));}catch(e){}
-    }catch(e){}
-    if(!sb||!keep0){toast('تعذّر الحفظ في قاعدة البيانات.','error');return;}
-    sb.rpc('km_save',{pw:S.pw,data:keep0}).then(function(r){
+    var mine=S.sources.filter(function(s){return !s.demo&&!s.shared;}).map(ser);
+    try{localStorage.setItem(KEY,JSON.stringify(mine));}catch(e){toast('تنبيه: تعذّر حفظ ملفاتك في المتصفح (قد تكون المساحة ممتلئة).','warning');}
+    if(!S.admin||!S.sharedDirty)return;
+    S.sharedDirty=false;
+    var shared=S.sources.filter(function(s){return s.shared;}).map(ser);
+    if(!sb){toast('تعذّر الحفظ في قاعدة البيانات.','error');return;}
+    sb.rpc('km_save',{pw:S.pw,data:shared}).then(function(r){
       if(r.error||r.data!==true)toast('تعذّر الحفظ في قاعدة البيانات'+(r.error?': '+r.error.message:' (كلمة السر غير صحيحة؟)'),'error');
-      else toast('تم الحفظ في قاعدة البيانات.','success');
+      else toast('تم الحفظ للجميع.','success');
     });
   }
   function loadRemote(){
     if(!sb)return;
     sb.from('km_store').select('sources').eq('id',1).maybeSingle().then(function(r){
-      if(r.error||!r.data||!Array.isArray(r.data.sources)||!r.data.sources.length)return;
-      S.sources=r.data.sources;
-      try{localStorage.setItem(KEY,JSON.stringify(S.sources));}catch(e){}
+      if(r.error||!r.data||!Array.isArray(r.data.sources))return;
+      var mine=S.sources.filter(function(s){return !s.shared;});
+      S.sources=r.data.sources.map(function(x){x.shared=true;return x;}).concat(mine);
       rebuildAll(false);
     });
   }
   function setAdmin(on){
     S.admin=on;
-    $('drop').hidden=!on;$('admLinks').hidden=!on;$('lockRow').style.display=on?'none':'flex';
-    $('lockInfo').textContent=on?'وضع المشرف مفعّل: ما تضيفه أو تحذفه يُحفظ في قاعدة البيانات للجميع.':'الملفات محفوظة في قاعدة البيانات ويراها الجميع. الإضافة والحذف لمشرف النظام فقط.';
+    $('tgtRow').hidden=!on;$('tgtRow').style.display=on?'flex':'none';$('tgtHint').hidden=on;$('lockRow').style.display=on?'none':'flex';
+    $('lockInfo').textContent=on?'وضع المشرف مفعّل: اختر عند الرفع هل يكون للجميع أو شخصياً لك.':'ملفاتك الشخصية تظهر لك فقط. مسارات المشرف تظهر للجميع ولا يحذفها غيره.';
     renderSources();
   }
   function unlock(){
@@ -589,10 +590,14 @@ function locateByCoord(groups,lat,lon){
   function restore(){
     try{var j=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(j))S.sources=j;}catch(e){}
   }
+  var HKEY='kmloc.hidden';
+  function hiddenIds(){try{return JSON.parse(localStorage.getItem(HKEY)||'[]')||[];}catch(e){return [];}}
+  function setHidden(id,h){var a=hiddenIds().filter(function(x){return x!==id;});if(h)a.push(id);try{localStorage.setItem(HKEY,JSON.stringify(a));}catch(e){}}
   function srcRows(s){return s.type==='xlsx'?buildRowsFromAoa(s.aoa,s.map,s.unit).rows:s.rows;}
   function rebuildAll(persist){
     S.rows=[];
-    S.sources.forEach(function(s){srcRows(s).forEach(function(r){var c={};for(var k in r)c[k]=r[k];c.src=s.id;S.rows.push(c);});});
+    var hid=hiddenIds();
+    S.sources.forEach(function(s){if(hid.indexOf(s.id)>=0)return;srcRows(s).forEach(function(r){var c={};for(var k in r)c[k]=r[k];c.src=s.id;S.rows.push(c);});});
     S.groups=buildGroups(S.rows);
     S.roads=[];S.rows.forEach(function(r){if(S.roads.indexOf(r.road)<0)S.roads.push(r.road);});
     $('routesCount').textContent='المسارات ('+S.roads.length+')';
@@ -651,7 +656,7 @@ function locateByCoord(groups,lat,lon){
   async function handleFiles(files){
     if(!files||!files.length)return;
     fb('جاري معالجة '+files.length+' ملف...','info');
-    var added=0,notes=[];
+    var added=0,notes=[],before=S.sources.length;
     for(var i=0;i<files.length;i++){
       var f=files[i],ln=f.name.toLowerCase(),base=f.name.replace(/\.(xlsx|xls|csv|kmz|kml)$/i,'');
       try{
@@ -679,6 +684,8 @@ function locateByCoord(groups,lat,lon){
         }
       }catch(err){notes.push('خطأ في «'+f.name+'»: '+err.message);}
     }
+    var toShared=S.admin&&$('tgtShared').checked;
+    for(var q=before;q<S.sources.length;q++)if(toShared){S.sources[q].shared=true;S.sharedDirty=true;}
     rebuildAll();
     if(added>0){fb('✔ تمت إضافة '+added+' نقطة.'+(notes.length?' '+notes.join(' '):''),'ok');toast('تمت إضافة '+added+' نقطة.','success');}
     else fb(notes.length?notes.join(' '):'لم أجد نقاطاً صالحة في الملف.','err');
@@ -711,7 +718,7 @@ function locateByCoord(groups,lat,lon){
     S.sources.push({id:newId(),name:'بيانات تجريبية (ليست حقيقية)',type:'kml',rows:rows,demo:true});
     rebuildAll();$('routesModal').hidden=true;toast('تم تحميل بيانات تجريبية.','info');
   });
-  $('clearAll').addEventListener('click',function(){S.sources=[];rebuildAll();fb('تم مسح كل الملفات.','info');});
+  $('clearAll').addEventListener('click',function(){S.sources=S.sources.filter(function(s){return s.shared;});rebuildAll();fb('تم مسح ملفاتك الشخصية. (مسارات الجميع تُحذف من قائمتها فرداً فرداً)','info');});
 
   // قائمة الملفات + ضبط الأعمدة
   function selectFor(label,headers,optional,idx,onch){
@@ -724,26 +731,32 @@ function locateByCoord(groups,lat,lon){
   }
   function renderSources(){
     var box=$('srcList');box.innerHTML='';
-    if(!S.sources.length){var e=document.createElement('div');e.className='fb info';e.textContent=S.admin?'لا توجد ملفات محفوظة. ارفع ملف Excel أو KMZ من الأعلى.':'لا توجد ملفات بعد. يضيفها مشرف النظام.';box.appendChild(e);return;}
+    if(!S.sources.length){var e=document.createElement('div');e.className='fb info';e.textContent='لا توجد مسارات. ارفع ملف Excel أو KMZ من الأعلى (يظهر لك أنت فقط).';box.appendChild(e);return;}
     S.sources.forEach(function(s,idx){
-      var rows=S.rows.filter(function(r){return r.src===s.id;}),roads=[];
+      var isH=hiddenIds().indexOf(s.id)>=0,canMod=!s.shared||S.admin;
+      var rows=isH?srcRows(s):S.rows.filter(function(r){return r.src===s.id;}),roads=[];
       rows.forEach(function(r){if(roads.indexOf(r.road)<0)roads.push(r.road);});
-      var d=document.createElement('div');d.className='src';
+      var d=document.createElement('div');d.className='src';if(isH)d.style.opacity='.55';
       var h=document.createElement('div');h.className='src-h';
       var left=document.createElement('div');
       var t=document.createElement('h5');t.textContent=s.name;left.appendChild(t);
+      var tg=document.createElement('span');tg.className='chip';tg.textContent=s.shared?'للجميع':(s.demo?'تجريبي':'شخصي');tg.style.fontWeight='800';tg.style.color=s.shared?'#047857':'#475569';
       var chips=document.createElement('div');chips.className='chips';
-      var c0=document.createElement('span');c0.className='chip';c0.textContent=rows.length+' نقطة';chips.appendChild(c0);
+      chips.appendChild(tg);var c0=document.createElement('span');c0.className='chip';c0.textContent=rows.length+' نقطة';chips.appendChild(c0);
       roads.slice(0,8).forEach(function(r){var c=document.createElement('span');c.className='chip';var i=document.createElement('i');i.style.background=M.colors[r]||PALETTE[0];c.appendChild(i);c.appendChild(document.createTextNode('طريق '+(r||'—')));chips.appendChild(c);});
       left.appendChild(chips);h.appendChild(left);
       var del=document.createElement('button');del.type='button';del.className='del';del.textContent='حذف';
-      del.addEventListener('click',function(){S.sources.splice(idx,1);rebuildAll();toast('تم حذف الملف.','info');});
-      if(S.admin)h.appendChild(del);d.appendChild(h);
-      if(s.type==='xlsx'&&S.admin){
+      del.addEventListener('click',function(){
+        if(s.shared){if(!confirm('هذا المسار ظاهر للجميع. حذفه يحذفه عند كل المستخدمين. متأكد؟'))return;S.sharedDirty=true;}
+        S.sources.splice(idx,1);rebuildAll();toast('تم حذف الملف.','info');});
+      var eye=document.createElement('button');eye.type='button';eye.className='del';eye.style.cssText='color:#334155;background:#f1f5f9';eye.textContent=isH?'إظهار':'إخفاء';
+      eye.addEventListener('click',function(){setHidden(s.id,!isH);rebuildAll(false);});
+      var bt=document.createElement('div');bt.style.cssText='display:flex;gap:6px;align-items:center';bt.appendChild(eye);if(canMod)bt.appendChild(del);h.appendChild(bt);d.appendChild(h);
+      if(s.type==='xlsx'&&canMod){
         var det=document.createElement('details'),sm=document.createElement('summary');sm.textContent='ضبط الأعمدة والوحدة';det.appendChild(sm);
         var headers=(s.aoa[0]||[]).map(function(x){return x==null?'':x});
         var g=document.createElement('div');g.className='grid2';
-        function ch(){s.map={road:+sels.road.sel.value,name:+sels.name.sel.value,dir:+sels.dir.sel.value,km:+sels.km.sel.value,lat:+sels.lat.sel.value,lon:+sels.lon.sel.value};s.unit=unitSel.value;rebuildAll();}
+        function ch(){if(s.shared)S.sharedDirty=true;s.map={road:+sels.road.sel.value,name:+sels.name.sel.value,dir:+sels.dir.sel.value,km:+sels.km.sel.value,lat:+sels.lat.sel.value,lon:+sels.lon.sel.value};s.unit=unitSel.value;rebuildAll();}
         var sels={road:selectFor('رقم الطريق',headers,true,s.map.road,ch),name:selectFor('اسم الطريق',headers,true,s.map.name,ch),dir:selectFor('الاتجاه',headers,true,s.map.dir,ch),km:selectFor('العلامة الكيلومترية',headers,false,s.map.km,ch),lat:selectFor('خط العرض',headers,false,s.map.lat,ch),lon:selectFor('خط الطول',headers,false,s.map.lon,ch)};
         ['road','name','dir','km','lat','lon'].forEach(function(k){g.appendChild(sels[k].wrap);});
         var uw=document.createElement('div'),ul=document.createElement('label');ul.className='l';ul.textContent='رقم العلامة بالـ';
