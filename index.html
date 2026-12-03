@@ -1219,7 +1219,7 @@ function locateByCoord(groups,lat,lon){
   function slotsFor(t){return ((t&&t.slots)||[]).map(function(s){return {id:uid(),label:s.label,path:null,note:'',fixed:false};});}
   function readOnlyObserver(w){return !W.admin&&(w.status==='approved');}
   function renderEditor(){
-    var w=W.ed,body=$('wBody'),rv=W.admin&&!w.isNew&&w.observer!==undefined&&w.observer!==B.user().id;  // مشرف يراجع عمل غيره
+    var w=W.ed,body=$('wBody'),rv=W.admin&&!w.isNew;  // مشرف يراجع عمل غيره
     var ro=readOnlyObserver(w);
     var types=activeTypes(),cur=W.tmap[w.type_id];
     var h='<div class="wrow2"><button class="btn lt sm" data-a="back">← رجوع</button><b>'+(w.isNew?'عمل جديد':'عمل')+' · '+esc(fmtD(w.work_date))+'</b>'+chip(w.status)+'</div>';
@@ -1290,9 +1290,9 @@ function locateByCoord(groups,lat,lon){
   // GPS / إحداثيات
   function applyLoc(lat,lon){
     var w=W.ed;w.lat=+(+lat).toFixed(6);w.lng=+(+lon).toFixed(6);w.dirty=true;
-    var r=B.hasData()?B.locate(lat,lon):null,el=$('eLoc'),rn=B.roadName(lat,lon);
+    var r=B.hasData()?B.locate(lat,lon):null,el=$('eLoc'),rn=B.roadName(lat,lon),rd=(W.settings&&W.settings.roads)||{};
     if(r){
-      w.road_number=r.road||'';w.road_name=rn||r.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
+      w.road_number=r.road||'';w.road_name=rd[String(r.road||'').trim()]||rn||r.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
       $('eRoad').value=w.road_number;$('eRName').value=w.road_name;$('eDir').value=w.direction;$('eKm').value=w.km_marker;
       el.className='msg ok';el.textContent='العلامة: كم '+r.km+(r.dist!=null?' · يبعد '+Math.round(r.dist)+' م عن محور الطريق':'');
     }else{if(rn){w.road_name=rn;$('eRName').value=rn;}el.className='msg err';el.textContent=B.hasData()?'تعذّر حساب العلامة. أدخلها يدوياً.':'لا توجد مسارات علامات محمّلة. اطلب من المشرف مشاركتها أو أدخل العلامة يدوياً.';}
@@ -1418,14 +1418,17 @@ function locateByCoord(groups,lat,lon){
     h+='</div>';
     if(unres.length){h+='<div class="fb err">توجد '+unres.length+' أعمال غير معتمدة:<br>'+unres.map(function(w){return esc((w.type_name||'')+' - '+(w.observer_name||'')+' ('+(ST[w.status]||w.status)+')');}).join('<br>')+'</div><label class="chk"><input type="checkbox" id="rForce"> إنشاء التقرير رغم وجود أعمال غير معتمدة</label>';}
     h+='<div class="wsec"><b>بيانات الغلاف</b>'+RS.map(function(r){return '<label class="l">'+r[1]+'</label><input class="rs" data-k="'+r[0]+'" value="'+esc(W.settings[r[0]]!=null?W.settings[r[0]]:r[2])+'">';}).join('')+'<button class="btn lt sm" data-a="rs-save">حفظ بيانات الغلاف</button></div>';
+    var rd=W.settings.roads||{};
+    h+='<div class="wsec"><b>أسماء الطرق (رقم الطريق = الاسم)</b><div class="wc-s">سطر لكل طريق، مثل: 15 = طريق تبوك - المدينة. يظهر الاسم تلقائياً عند تحديد الموقع.</div><textarea id="rRoads" rows="4" style="direction:rtl">'+esc(Object.keys(rd).map(function(k){return k+' = '+rd[k];}).join('\n'))+'</textarea><button class="btn lt sm" data-a="rs-save">حفظ أسماء الطرق</button></div>';
     h+='<button class="btn em full" style="padding:13px" data-a="gen"'+(list.length?'':' disabled')+'>إنشاء التقرير اليومي (PowerPoint)</button><div id="rProg" class="msg"></div>';
     body.innerHTML=h;
   }
   async function saveSettings(){
-    var d={};[].forEach.call(document.querySelectorAll('.rs'),function(i){d[i.dataset.k]=i.value.trim();});
+    var d=Object.assign({},W.settings);[].forEach.call(document.querySelectorAll('.rs'),function(i){d[i.dataset.k]=i.value.trim();});
+    var ta=$('rRoads');if(ta){var rm={};ta.value.split('\n').forEach(function(l){var i=l.indexOf('=');if(i<1)return;var k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k&&v)rm[k]=v;});d.roads=rm;}
     var r=await sb.from('km_report_settings').update({data:d}).eq('id',1).select();
     if(r.error||!r.data||!r.data.length){toast('تعذّر حفظ البيانات.','error');return false;}
-    W.settings=d;toast('تم حفظ بيانات الغلاف.','success');return true;
+    W.settings=d;toast('تم الحفظ.','success');return true;
   }
   $('wBody').addEventListener('click',async function(e){
     var b=e.target.closest('[data-a]');if(!b||W.tab!=='report'||W.ed)return;
