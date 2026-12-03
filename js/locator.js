@@ -1,4 +1,4 @@
-/* برنامج العلامات: الخريطة + الملفات والمسارات + قاموس الطرق المدمج + داشبورد المدير */
+/* برنامج العلامات: الخريطة + إدارة المسارات والملفات (نسخة معادة البرمجة بالكامل) + لوحة المدير */
 (function(){
   var $=function(id){return document.getElementById(id)};
   var S={
@@ -12,11 +12,12 @@
     managedUsers:[]
   };
   var KEY='kmloc.v2';
-  var SUPABASE_URL='https://eletgcauejnzrnaammqx.supabase.co',SUPABASE_KEY='sb_publishable_q1-HefW5i9C3djOpABF2UA_YVLloz-a';
+  var SUPABASE_URL='https://eletgcauejnzrnaammqx.supabase.co';
+  var SUPABASE_KEY='sb_publishable_q1-HefW5i9C3djOpABF2UA_YVLloz-a';
   var sb=null;try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
   var DOM='km-tabuk.app';
 
-  // البحث في قاموس الطرق المدمج (من ملفات الطرق المرفوعة)
+  // ---------------- قاموس الطرق المرجعي ----------------
   function lookupRoadMeta(roadNum, fallbackName){
     var key=String(roadNum||'').trim();
     var d=S.roadDict[key]||{};
@@ -53,17 +54,17 @@
     }
   };
 
-  // ---------------- إشعار ----------------
+  // ---------------- إشعارات ----------------
   var tt=0;
   function toast(msg,type){
     var t=$('toast');if(!t)return;t.className='toast '+(type||'info');$('toastText').textContent=msg;t.hidden=false;
     clearTimeout(tt);tt=setTimeout(function(){t.hidden=true;},4000);
   }
-  $('toastX').addEventListener('click',function(){$('toast').hidden=true;});
+  if($('toastX')) $('toastX').addEventListener('click',function(){$('toast').hidden=true;});
 
   // ======================= القائمة العلوية والنوافذ =======================
-  function closeDropdown(){ $('topDropdown').hidden=true; }
-  $('topMenuBtn').addEventListener('click',function(e){
+  function closeDropdown(){ if($('topDropdown')) $('topDropdown').hidden=true; }
+  if($('topMenuBtn')) $('topMenuBtn').addEventListener('click',function(e){
     e.stopPropagation();
     $('topDropdown').hidden=!$('topDropdown').hidden;
   });
@@ -78,23 +79,28 @@
     m.addEventListener('click',function(e){ if(e.target===m && m.id!=='worksModal') m.hidden=true; });
   });
 
-  $('ddLoginBtn').addEventListener('click',function(){
+  if($('ddLoginBtn')) $('ddLoginBtn').addEventListener('click',function(){
     closeDropdown();
-    $('lockErr').hidden=true;
-    $('forgotInfo').hidden=true;
+    if($('lockErr')) $('lockErr').hidden=true;
+    if($('forgotInfo')) $('forgotInfo').hidden=true;
     $('loginModal').hidden=false;
   });
-  $('ddRoutesBtn').addEventListener('click',function(){ closeDropdown(); $('routesModal').hidden=false; });
-  $('ddWorksBtn').addEventListener('click',function(){ closeDropdown(); if(window.KMWorks&&KMWorks.openDirect) KMWorks.openDirect(); });
-  $('ddObsManageBtn').addEventListener('click',function(){ closeDropdown(); renderEngObsList(); $('obsManageModal').hidden=false; });
-  $('ddAdminDashBtn').addEventListener('click',function(){ closeDropdown(); openAdminDashboard(); });
-  $('ddCopyObsBtn').addEventListener('click',function(){
+  if($('ddRoutesBtn')) $('ddRoutesBtn').addEventListener('click',function(){
+    closeDropdown();
+    if($('fb')) $('fb').hidden=true;
+    renderSources();
+    $('routesModal').hidden=false;
+  });
+  if($('ddWorksBtn')) $('ddWorksBtn').addEventListener('click',function(){ closeDropdown(); if(window.KMWorks&&KMWorks.openDirect) KMWorks.openDirect(); });
+  if($('ddObsManageBtn')) $('ddObsManageBtn').addEventListener('click',function(){ closeDropdown(); renderEngObsList(); $('obsManageModal').hidden=false; });
+  if($('ddAdminDashBtn')) $('ddAdminDashBtn').addEventListener('click',function(){ closeDropdown(); openAdminDashboard(); });
+  if($('ddCopyObsBtn')) $('ddCopyObsBtn').addEventListener('click',function(){
     closeDropdown();
     var url=window.location.origin+window.location.pathname+'?view=works';
     if(navigator.clipboard) navigator.clipboard.writeText(url);
     toast('تم نسخ رابط المراقبين المباشر: '+url,'success');
   });
-  $('ddLogoutBtn').addEventListener('click',function(){ closeDropdown(); logout(); });
+  if($('ddLogoutBtn')) $('ddLogoutBtn').addEventListener('click',function(){ closeDropdown(); logout(); });
 
   // ======================= لوحة تحكم مدير النظام (Dashboard) =======================
   function openAdminDashboard(){
@@ -113,33 +119,27 @@
     window.scrollTo({top:0,behavior:'smooth'});
   }
 
-  $('closeAdminDashBtn').addEventListener('click',function(){
+  if($('closeAdminDashBtn')) $('closeAdminDashBtn').addEventListener('click',function(){
     $('adminDashboardView').hidden=true;
     $('mainAppView').hidden=false;
     resize();
   });
 
-  $('engSessionMode').addEventListener('change',function(){ $('engHoursWrap').hidden=(this.value!=='timed'); });
-  $('obsSessionMode').addEventListener('change',function(){ $('obsHoursWrap').hidden=(this.value!=='timed'); });
+  if($('engSessionMode')) $('engSessionMode').addEventListener('change',function(){ $('engHoursWrap').hidden=(this.value!=='timed'); });
+  if($('obsSessionMode')) $('obsSessionMode').addEventListener('change',function(){ $('obsHoursWrap').hidden=(this.value!=='timed'); });
 
-  $('saveDashSessionsBtn').addEventListener('click',async function(){
+  if($('saveDashSessionsBtn')) $('saveDashSessionsBtn').addEventListener('click',async function(){
     if(S.role!=='admin') return;
     S.sessionPolicies={
-      engineer:{
-        mode:$('engSessionMode').value,
-        hours:Math.max(1,parseInt($('engSessionHours').value,10)||24)
-      },
-      observer:{
-        mode:$('obsSessionMode').value,
-        hours:Math.max(1,parseInt($('obsSessionHours').value,10)||12)
-      }
+      engineer:{mode:$('engSessionMode').value,hours:Math.max(1,parseInt($('engSessionHours').value,10)||24)},
+      observer:{mode:$('obsSessionMode').value,hours:Math.max(1,parseInt($('obsSessionHours').value,10)||12)}
     };
     await saveSystemMeta();
-    toast('تم حفظ إعدادات الجلسات للمهندسين والمراقبين بنجاح.','success');
+    toast('تم حفظ إعدادات الجلسات بنجاح.','success');
   });
 
   function renderDashUsersList(){
-    var box=$('dashUsersList'); box.innerHTML='';
+    var box=$('dashUsersList'); if(!box) return; box.innerHTML='';
     if(!S.managedUsers.length){
       box.innerHTML='<div class="fb info">لا يوجد مستخدمون مسجلون في القائمة بعد.</div>';
       return;
@@ -154,14 +154,14 @@
         S.managedUsers.splice(idx,1);
         await saveSystemMeta();
         renderDashUsersList();
-        toast('تمت إزالة المستخدم من القائمة.','info');
+        toast('تمت إزالة المستخدم.','info');
       });
       box.appendChild(d);
     });
   }
 
   function renderEngObsList(){
-    var box=$('engObsList'); box.innerHTML='';
+    var box=$('engObsList'); if(!box) return; box.innerHTML='';
     var myObs=S.managedUsers.filter(function(u){return u.role==='observer' && (S.role==='admin' || u.createdById===S.user.id);});
     if(!myObs.length){
       box.innerHTML='<div class="fb info">لم تقم بإضافة مراقبين بعد.</div>';
@@ -203,7 +203,7 @@
     toast('تم إنشاء الحساب بنجاح!','success');
   }
 
-  $('dashCreateEngBtn').addEventListener('click',async function(){
+  if($('dashCreateEngBtn')) $('dashCreateEngBtn').addEventListener('click',async function(){
     if(S.role!=='admin') return;
     var nm=$('dashEngName').value.trim(), em=$('dashEngEmail').value.trim().toLowerCase(), pw=$('dashEngPw').value;
     if(!nm||!em||!pw) return toast('أكمل جميع بيانات المهندس.','warning');
@@ -211,7 +211,7 @@
     $('dashEngName').value=''; $('dashEngEmail').value=''; $('dashEngPw').value='';
   });
 
-  $('dashCreateObsBtn').addEventListener('click',async function(){
+  if($('dashCreateObsBtn')) $('dashCreateObsBtn').addEventListener('click',async function(){
     if(S.role!=='admin') return;
     var nm=$('dashObsName').value.trim(), usr=$('dashObsUser').value.trim().toLowerCase(), pw=$('dashObsPw').value;
     if(!nm||!usr||!pw) return toast('أكمل جميع بيانات المراقب.','warning');
@@ -220,7 +220,7 @@
     $('dashObsName').value=''; $('dashObsUser').value=''; $('dashObsPw').value='';
   });
 
-  $('engCreateObsBtn').addEventListener('click',async function(){
+  if($('engCreateObsBtn')) $('engCreateObsBtn').addEventListener('click',async function(){
     if(S.role!=='admin' && S.role!=='engineer') return;
     var nm=$('engObsName').value.trim(), usr=$('engObsUser').value.trim().toLowerCase(), pw=$('engObsPw').value;
     if(!nm||!usr||!pw) return toast('أكمل جميع بيانات المراقب.','warning');
@@ -273,7 +273,7 @@
   setInterval(checkSessionExpiry,60000);
 
   // ======================= نسيت الرقم السري الذكي =======================
-  $('forgotPwBtn').addEventListener('click',async function(){
+  if($('forgotPwBtn')) $('forgotPwBtn').addEventListener('click',async function(){
     var u=$('loginUser').value.trim().toLowerCase();
     var infoBox=$('forgotInfo'), errBox=$('lockErr');
     infoBox.hidden=true; errBox.hidden=true;
@@ -510,17 +510,21 @@
     M.setPoint(info,false,function(){fillResult(info);$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});});
   }
 
-  // ======================= إدارة الملفات + قاموس الطرق المدمج + ضبط الأعمدة =======================
+  // =========================================================================
+  // ====== قسم إدارة المسارات والملفات (معاد البرمجة بالكامل من الصفر) ======
+  // =========================================================================
   function ser(s){
     var o={name:s.name,type:s.type,byAdmin:!!s.byAdmin};
     if(s.type==='xlsx'){o.aoa=s.aoa;o.map=s.map;o.unit=s.unit;}else{o.rows=s.rows;}
     if(s.lines&&s.lines.length)o.lines=s.lines;
     return o;
   }
-  function save(){
+
+  function saveLocal(){
     var loc=S.sources.filter(function(s){return !s.demo&&!s.remote;}).map(function(s){var o=ser(s);o.id=s.id;return o;});
-    try{localStorage.setItem(KEY,JSON.stringify(loc));}catch(e){toast('تنبيه: تعذّر حفظ ملفات الجهاز.','warning');}
+    try{localStorage.setItem(KEY,JSON.stringify(loc));}catch(e){}
   }
+
   var COLS='id,owner,owner_name,name,shared,payload,created_at';
   function fromRow(r){
     var p=r.payload||{};
@@ -532,36 +536,38 @@
     if(o.type==='xlsx'){o.aoa=p.aoa;o.map=p.map;o.unit=p.unit;}else o.rows=p.rows||[];
     return o;
   }
+
   function canMod(s){return !s.remote||s.mine||S.isAdmin;}
 
-  function loadRemote(){
-    if(!sb)return Promise.resolve();
-    return sb.from('km_tracks').select(COLS).order('created_at').then(function(r){
-      if(r.error)return;
+  async function loadRemote(){
+    if(!sb) return;
+    try{
+      var r=await sb.from('km_tracks').select(COLS).order('created_at');
+      if(r.error) return;
       var loc=S.sources.filter(function(s){return !s.remote;});
       S.sources=(r.data||[]).map(fromRow).concat(loc);
       rebuildAll(false);
-    });
+    }catch(e){}
   }
 
   function applyAuth(){
     var on=!!S.user;
-    $('ddLoginBtn').hidden=on;
-    $('ddLogoutBtn').hidden=!on;
-    $('ddUserHeader').hidden=!on;
-    $('ddWorksBtn').hidden=!on;
-    $('ddObsManageBtn').hidden=!(S.role==='admin'||S.role==='engineer');
-    $('ddAdminDashBtn').hidden=(S.role!=='admin');
-    $('tgtRow').style.display=on?'flex':'none';
-    $('tgtHint').hidden=on;
+    if($('ddLoginBtn')) $('ddLoginBtn').hidden=on;
+    if($('ddLogoutBtn')) $('ddLogoutBtn').hidden=!on;
+    if($('ddUserHeader')) $('ddUserHeader').hidden=!on;
+    if($('ddWorksBtn')) $('ddWorksBtn').hidden=!on;
+    if($('ddObsManageBtn')) $('ddObsManageBtn').hidden=!(S.role==='admin'||S.role==='engineer');
+    if($('ddAdminDashBtn')) $('ddAdminDashBtn').hidden=(S.role!=='admin');
+    if($('tgtRow')) $('tgtRow').style.display=on?'flex':'none';
+    if($('tgtHint')) $('tgtHint').hidden=on;
 
     if(on){
       $('ddUserName').textContent=S.user.name;
       $('userRoleSub').textContent='مسجّل الدخول: '+S.user.name;
     }else{
       $('userRoleSub').textContent='مهندسو السلامة المرورية والطرق - تبوك';
-      $('adminDashboardView').hidden=true;
-      $('mainAppView').hidden=false;
+      if($('adminDashboardView')) $('adminDashboardView').hidden=true;
+      if($('mainAppView')) $('mainAppView').hidden=false;
     }
     renderSources();
     if(window.KMWorks&&KMWorks.onAuth)KMWorks.onAuth();
@@ -574,11 +580,7 @@
       S.user={id:session.user.id,name:(session.user.user_metadata&&session.user.user_metadata.full_name)||em.split('@')[0]};
       var a=await sb.from('km_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();
       S.isAdmin=!!(a&&a.data);
-      if(S.isAdmin){
-        S.role=(metaRole==='engineer')?'engineer':'admin';
-      }else{
-        S.role='observer';
-      }
+      S.role=S.isAdmin?((metaRole==='engineer')?'engineer':'admin'):'observer';
       if(!localStorage.getItem('kmloc.loginAt')) localStorage.setItem('kmloc.loginAt',String(Date.now()));
     }else{
       S.user=null;S.isAdmin=false;S.role='guest';
@@ -587,14 +589,10 @@
     applyAuth();
     await loadRemote();
 
-    // دعم الرابط المباشر للمراقبين (?view=works)
     var params=new URLSearchParams(window.location.search);
     if(params.get('view')==='works'){
-      if(S.user && window.KMWorks && KMWorks.openDirect){
-        KMWorks.openDirect();
-      }else if(!S.user){
-        $('loginModal').hidden=false;
-      }
+      if(S.user && window.KMWorks && KMWorks.openDirect) KMWorks.openDirect();
+      else if(!S.user) $('loginModal').hidden=false;
     }
   }
 
@@ -623,40 +621,10 @@
     S.sources=S.sources.filter(function(s){return !s.remote;});
     S.user=null;S.isAdmin=false;S.role='guest';applyAuth();await loadRemote();
   }
-  $('loginBtn').addEventListener('click',login);
-  $('loginPw').addEventListener('keydown',function(e){if(e.key==='Enter')login();});
+  if($('loginBtn')) $('loginBtn').addEventListener('click',login);
+  if($('loginPw')) $('loginPw').addEventListener('keydown',function(e){if(e.key==='Enter')login();});
 
-  var pushT={};
-  function pushRemote(s){
-    clearTimeout(pushT[s.id]);
-    pushT[s.id]=setTimeout(function(){
-      sb.from('km_tracks').update({payload:ser(s)}).eq('id',s.id).select('id').then(function(r){
-        if(r.error||!r.data||!r.data.length)toast('تعذّر حفظ التعديل في قاعدة البيانات.','error');
-      });
-    },500);
-  }
-  async function deleteSource(s){
-    if(!confirm('هل تريد حذف «'+s.name+'»؟\nلا يمكن التراجع.'))return;
-    if(s.remote){
-      var r=await sb.from('km_tracks').delete().eq('id',s.id).select('id');
-      if(r.error||!r.data||!r.data.length){toast('تعذّر الحذف'+(r.error?': '+r.error.message:' (لا تملك الصلاحية)'),'error');return;}
-    }
-    S.sources=S.sources.filter(function(x){return x!==s;});
-    rebuildAll();toast('تم حذف الملف.','info');
-  }
-  async function toggleShare(s){
-    var to=!s.shared;
-    var r=await sb.from('km_tracks').update({shared:to,payload:ser(s)}).eq('id',s.id).select('id');
-    if(r.error||!r.data||!r.data.length){toast('تعذّر تغيير المشاركة.','error');return;}
-    s.shared=to;renderSources();
-    toast(to?(S.role==='admin'?'أصبح الملف ظاهراً للجميع مباشرة.':'تمت مشاركة الملف (سيصل للبقية مخفياً افتراضياً ويمكنهم إظهاره).'):'تم إلغاء المشاركة.','success');
-  }
-
-  function restore(){
-    try{var j=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(j))S.sources=j;}catch(e){}
-  }
-
-  // منطق الإخفاء: المسار المشترك من غير مدير النظام يكون مخفياً افتراضياً عند الآخرين ما لم يُظهروه يدوياً
+  // منطق الإخفاء والمشاركة: مشاركة مدير النظام تظهر للجميع، ومشاركة غيره تصل مخفية افتراضياً
   var HKEY='kmloc.hidden', SKEY='kmloc.shown';
   function hiddenIds(){try{return JSON.parse(localStorage.getItem(HKEY)||'[]')||[];}catch(e){return [];}}
   function shownIds(){try{return JSON.parse(localStorage.getItem(SKEY)||'[]')||[];}catch(e){return [];}}
@@ -668,12 +636,32 @@
   function setHidden(s, hide){
     var h=hiddenIds().filter(function(x){return x!==s.id;});
     var sh=shownIds().filter(function(x){return x!==s.id;});
-    if(hide){ h.push(s.id); }
-    else { sh.push(s.id); }
+    if(hide) h.push(s.id); else sh.push(s.id);
     try{localStorage.setItem(HKEY,JSON.stringify(h));localStorage.setItem(SKEY,JSON.stringify(sh));}catch(e){}
   }
 
-  // اكتشاف الأعمدة مع دعم عمود السرعة لملفات تعريف الطرق
+  async function deleteSource(s){
+    if(!confirm('هل تريد حذف «'+s.name+'»؟')) return;
+    if(s.remote && sb){
+      var r=await sb.from('km_tracks').delete().eq('id',s.id).select('id');
+      if(r.error) return toast('تعذّر الحذف: '+r.error.message,'error');
+    }
+    S.sources=S.sources.filter(function(x){return x!==s;});
+    rebuildAll();
+    toast('تم حذف الملف.','info');
+  }
+
+  async function toggleShare(s){
+    if(!sb) return;
+    var to=!s.shared;
+    s.byAdmin=(S.role==='admin');
+    var r=await sb.from('km_tracks').update({shared:to,payload:ser(s)}).eq('id',s.id).select('id');
+    if(r.error) return toast('تعذّر تغيير المشاركة: '+r.error.message,'error');
+    s.shared=to;
+    renderSources();
+    toast(to?(S.role==='admin'?'أصبح المسار ظاهراً للجميع مباشرة.':'تمت مشاركة المسار (سيصل للبقية مخفياً افتراضياً).'):'تم إلغاء المشاركة.','success');
+  }
+
   function detectColsWithSpeed(headers){
     var m=detectCols(headers);
     var h=headers.map(function(x){return String(x==null?'':x).trim().toLowerCase();});
@@ -684,7 +672,6 @@
     return m;
   }
 
-  // استخراج صفوف تعريف الطرق (رقم + اسم + سرعة) من ملف Excel
   function extractDictFromAoa(aoa, map){
     var out=[];
     for(var i=1;i<aoa.length;i++){
@@ -698,7 +685,7 @@
     return out;
   }
 
-  function srcRows(s){return s.type==='xlsx'?buildRowsFromAoa(s.aoa,s.map,s.unit).rows:s.rows;}
+  function srcRows(s){return s.type==='xlsx'?buildRowsFromAoa(s.aoa,s.map,s.unit).rows:(s.rows||[]);}
   function srcDictRows(s){return s.type==='xlsx'?extractDictFromAoa(s.aoa,s.map):[];}
 
   function rebuildAll(persist){
@@ -725,23 +712,14 @@
     S.sources.forEach(function(s,si){if(isSourceHidden(s)||!s.lines)return;s.lines.forEach(function(l){S.lines.push({n:l.n,p:l.p,src:s.id,col:PALETTE[(si+3)%PALETTE.length]});});});
     S.groups=buildGroups(S.rows);
     S.roads=[];S.rows.forEach(function(r){if(S.roads.indexOf(r.road)<0)S.roads.push(r.road);});
-    $('routesCount').textContent='المسارات ('+S.roads.length+')';
+    if($('routesCount')) $('routesCount').textContent='المسارات ('+S.roads.length+')';
     fillRoads();setMapData();renderSources();
-    $('result').hidden=true;
-    if(persist!==false)save();
+    if($('result')) $('result').hidden=true;
+    if(persist!==false)saveLocal();
   }
 
   var uid=0;function newId(){return 's'+Date.now().toString(36)+(uid++);}
   var HEAD=['رقم الطريق','اسم الطريق','الاتجاه','العلامة الكيلومترية','خط العرض','خط الطول','السرعة'];
-  function addXlsxSource(name,aoa){
-    var headers=(aoa[0]||[]).map(function(x){return x==null?'':x});
-    var map=detectColsWithSpeed(headers),unit=detectUnitAoa(aoa,map);
-    var src={id:newId(),name:name,type:'xlsx',aoa:aoa,map:map,unit:unit,byAdmin:(S.role==='admin')};
-    S.sources.push(src);
-    var ptsCount=buildRowsFromAoa(aoa,map,unit).rows.length;
-    var dictCount=extractDictFromAoa(aoa,map).length;
-    return {pts:ptsCount,dict:dictCount};
-  }
 
   function kmlText(text,fallback){
     var doc=new DOMParser().parseFromString(text,'text/xml'),pms=doc.getElementsByTagName('Placemark'),rows=[];
@@ -766,10 +744,6 @@
         else if(/direction|dir|اتجاه|إتجاه/.test(attr))dir=val;
         else if(/km|station|كيلو|علامة|محطة/.test(attr)){var p=parseKmValue('KM '+val);if(p)extKm=p.v;}
       }
-      if(!road){
-        var cur=pm.parentNode;
-        while(cur){if(cur.nodeName==='Folder'||cur.nodeName==='Document'){var ch=Array.prototype.filter.call(cur.children,function(x){return x.nodeName==='name';})[0];if(ch&&ch.textContent.trim()){road=ch.textContent.trim();break;}}cur=cur.parentNode;}
-      }
       if(!road)road=fallback;
       var kv=extKm!==null?extKm:(function(){var p=parseKmValue(pmName)||parseKmValue(desc);return p?p.v:null;})();
       if(kv===null)continue;
@@ -777,6 +751,7 @@
     }
     return rows;
   }
+
   function kmlLines(text){
     var doc=new DOMParser().parseFromString(text,'text/xml'),pms=doc.getElementsByTagName('Placemark'),out=[];
     for(var i=0;i<pms.length;i++){
@@ -791,6 +766,7 @@
     }
     return out;
   }
+
   function thinLines(lines){
     var th=0.00004;
     function run(t){return lines.map(function(l){
@@ -803,113 +779,138 @@
     while(out.reduce(function(a,l){return a+l.p.length;},0)>9000&&th<0.01){th*=2;out=run(th);}
     return out;
   }
+
   function fb(msg,type){var f=$('fb');if(!f)return;f.hidden=false;f.className='fb '+(type||'info');f.textContent=msg;}
 
-  // معالجة رفع الملفات (مع مهلة زمنية 12 ثانية لمنع التعليق نهائياً)
-  async function handleFiles(files){
-    if(!files||!files.length)return;
-    fb('جاري معالجة '+files.length+' ملف...','info');
-    await new Promise(function(r){setTimeout(r,50);});
+  // قراءة الملف محلياً فوراً بدون انتظار الشبكة لمنع التعليق نهائياً
+  function parseSingleFile(file){
+    return new Promise(function(resolve){
+      var ln=file.name.toLowerCase();
+      var base=file.name.replace(/\.(xlsx|xls|csv|kmz|kml)$/i,'');
+      var reader=new FileReader();
 
-    var addedPts=0,addedDict=0,addedLines=0,notes=[],before=S.sources.length,needManualCols=false;
+      reader.onerror=function(){
+        resolve({ok:false,msg:'تعذّرت قراءة الملف «'+file.name+'» من الجهاز.'});
+      };
 
-    for(var i=0;i<files.length;i++){
-      var f=files[i],ln=f.name.toLowerCase(),base=f.name.replace(/\.(xlsx|xls|csv|kmz|kml)$/i,'');
-      try{
-        if(/\.(xlsx|xls|csv)$/.test(ln)){
-          if(typeof XLSX==='undefined')throw new Error('مكتبة Excel غير محمّلة. تأكد من اتصال الإنترنت وأعد تحديث الصفحة.');
-          var buf=await f.arrayBuffer();
-          var wb=XLSX.read(buf,{type:'array'});
-          wb.SheetNames.forEach(function(n){
-            var a=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});
-            if(a.length<2)return;
-            var res=addXlsxSource(wb.SheetNames.length>1?base+' — '+n:base,a);
-            addedPts+=res.pts;
-            addedDict+=res.dict;
-            if(res.pts===0 && res.dict===0){
-              needManualCols=true;
-              notes.push('«'+f.name+'»: لم أتعرف تلقائياً على الأعمدة، افتح «ضبط الأعمدة» أسفل الملف.');
+      reader.onload=async function(ev){
+        try{
+          if(/\.(xlsx|xls|csv)$/.test(ln)){
+            if(typeof XLSX==='undefined') return resolve({ok:false,msg:'مكتبة Excel غير محمّلة. أعد تحديث الصفحة.'});
+            var wb=XLSX.read(ev.target.result,{type:'array'});
+            var added=[];
+            wb.SheetNames.forEach(function(n){
+              var aoa=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''});
+              if(aoa.length<2) return;
+              var headers=(aoa[0]||[]).map(function(x){return x==null?'':x});
+              var map=detectColsWithSpeed(headers),unit=detectUnitAoa(aoa,map);
+              var src={id:newId(),name:(wb.SheetNames.length>1?base+' — '+n:base),type:'xlsx',aoa:aoa,map:map,unit:unit,byAdmin:(S.role==='admin')};
+              added.push(src);
+            });
+            return resolve({ok:true,sources:added});
+          }else if(/\.kmz$/.test(ln)){
+            if(typeof JSZip==='undefined') return resolve({ok:false,msg:'مكتبة KMZ غير محمّلة.'});
+            var zip=await JSZip.loadAsync(ev.target.result);
+            var rows=[],lines=[];
+            var names=Object.keys(zip.files).filter(function(n){return /\.kml$/i.test(n)&&!zip.files[n].dir;});
+            for(var k=0;k<names.length;k++){
+              var tx=await zip.files[names[k]].async('string');
+              rows=rows.concat(kmlText(tx,base));
+              lines=lines.concat(kmlLines(tx));
             }
-          });
-        }else if(/\.kmz$/.test(ln)){
-          if(typeof JSZip==='undefined')throw new Error('مكتبة KMZ غير محمّلة. تأكد من اتصال الإنترنت.');
-          var zip=await JSZip.loadAsync(await f.arrayBuffer()),rows=[],lines=[];
-          var names=Object.keys(zip.files).filter(function(n){return /\.kml$/i.test(n)&&!zip.files[n].dir;});
-          for(var k=0;k<names.length;k++){var tx=await zip.files[names[k]].async('string');rows=rows.concat(kmlText(tx,base));lines=lines.concat(kmlLines(tx));}
-          lines=thinLines(lines);
-          if(rows.length||lines.length){S.sources.push({id:newId(),name:f.name,type:'kml',rows:rows,lines:lines,byAdmin:(S.role==='admin')});addedPts+=rows.length;addedLines+=lines.length;}
-          else notes.push('«'+f.name+'»: لا توجد نقاط أو مسارات.');
-        }else if(/\.kml$/.test(ln)){
-          var tx2=await f.text(),r2=kmlText(tx2,base),l2=thinLines(kmlLines(tx2));
-          if(r2.length||l2.length){S.sources.push({id:newId(),name:f.name,type:'kml',rows:r2,lines:l2,byAdmin:(S.role==='admin')});addedPts+=r2.length;addedLines+=l2.length;}
-          else notes.push('«'+f.name+'»: لا توجد نقاط أو مسارات.');
-        }else{
-          notes.push('«'+f.name+'»: صيغة غير مدعومة.');
+            lines=thinLines(lines);
+            if(!rows.length&&!lines.length) return resolve({ok:false,msg:'«'+file.name+'»: لا توجد نقاط أو مسارات.'});
+            return resolve({ok:true,sources:[{id:newId(),name:file.name,type:'kml',rows:rows,lines:lines,byAdmin:(S.role==='admin')}]});
+          }else if(/\.kml$/.test(ln)){
+            var tx2=new TextDecoder('utf-8').decode(ev.target.result);
+            var r2=kmlText(tx2,base),l2=thinLines(kmlLines(tx2));
+            if(!r2.length&&!l2.length) return resolve({ok:false,msg:'«'+file.name+'»: لا توجد نقاط أو مسارات.'});
+            return resolve({ok:true,sources:[{id:newId(),name:file.name,type:'kml',rows:r2,lines:l2,byAdmin:(S.role==='admin')}]});
+          }else{
+            return resolve({ok:false,msg:'صيغة الملف «'+file.name+'» غير مدعومة.'});
+          }
+        }catch(err){
+          return resolve({ok:false,msg:'خطأ في «'+file.name+'»: '+(err.message||err)});
         }
-      }catch(err){
-        notes.push('خطأ في «'+f.name+'»: '+(err.message||err));
-      }
+      };
+
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  async function processUploadedFiles(fileList){
+    if(!fileList||!fileList.length) return;
+    var files=Array.prototype.slice.call(fileList);
+    fb('جاري قراءة '+files.length+' ملف...','info');
+
+    var newSources=[], errors=[];
+    for(var i=0;i<files.length;i++){
+      var res=await parseSingleFile(files[i]);
+      if(res.ok && res.sources) newSources=newSources.concat(res.sources);
+      else if(res.msg) errors.push(res.msg);
     }
 
-    var fresh=S.sources.splice(before);
-    if(S.user&&sb&&fresh.length){
-      fb('جاري حفظ البيانات في السحابة...','info');
-      try{
-        var wantShare=$('tgtShared').checked;
-        var payloadRows=fresh.map(function(x){
-          return {
-            owner: S.user.id,
-            owner_name: S.user.name,
-            name: x.name,
-            payload: ser(x),
-            shared: wantShare
-          };
-        });
-        var uploadPromise=sb.from('km_tracks').insert(payloadRows).select(COLS);
-        var timeoutPromise=new Promise(function(_,rej){setTimeout(function(){rej(new Error('انتهت مهلة الاتصال بالسحابة (تأكد من حجم الملف أو صلاحيات الجدول)'));},12000);});
-        var res=await Promise.race([uploadPromise,timeoutPromise]);
-
-        if(res.error){
-          notes.push('تم الحفظ على جهازك فقط (خطأ سحابي: '+res.error.message+').');
-          S.sources=S.sources.concat(fresh);
-        }else{
-          S.sources=S.sources.concat((res.data||[]).map(fromRow));
-        }
-      }catch(e){
-        notes.push('تم الحفظ على جهازك فقط ('+(e.message||e)+').');
-        S.sources=S.sources.concat(fresh);
-      }
-    }else{
-      S.sources=S.sources.concat(fresh);
+    if(!newSources.length){
+      fb(errors.length?errors.join(' '):'لم يتم العثور على بيانات صالحة.','err');
+      return;
     }
 
+    // إضافة الملفات فوراً للواجهة والخريطة قبل المزامنة السحابية
+    S.sources=S.sources.concat(newSources);
     rebuildAll();
 
-    if(addedPts>0||addedLines>0||addedDict>0){
-      var parts=[];
-      if(addedPts) parts.push(addedPts+' نقطة');
-      if(addedLines) parts.push(addedLines+' مسار');
-      if(addedDict && !addedPts) parts.push(addedDict+' طريق في القاموس');
-      var tm='✔ تمت إضافة '+parts.join(' و')+'.';
-      fb(tm+(notes.length?' '+notes.join(' '):''),'ok');
+    // حساب الإحصائيات
+    var totalPts=0, totalDict=0, totalLines=0;
+    newSources.forEach(function(s){
+      totalPts+=srcRows(s).length;
+      totalDict+=srcDictRows(s).length;
+      totalLines+=(s.lines?s.lines.length:0);
+    });
+
+    // مزامنة في الخلفية مع Supabase إذا كان المستخدم مسجلاً
+    if(S.user && sb){
+      var wantShare=$('tgtShared')?$('tgtShared').checked:false;
+      sb.from('km_tracks').insert(newSources.map(function(x){
+        return {owner:S.user.id,owner_name:S.user.name,name:x.name,payload:ser(x),shared:wantShare};
+      })).select(COLS).then(function(r){
+        if(!r.error && r.data){
+          // تحديث المعرفات السحابية دون إيقاف المستخدم
+          newSources.forEach(function(localItem,idx){
+            if(r.data[idx]){
+              localItem.id=r.data[idx].id;
+              localItem.remote=true;
+              localItem.shared=!!r.data[idx].shared;
+              localItem.mine=true;
+            }
+          });
+          saveLocal();
+          renderSources();
+        }
+      });
+    }
+
+    if(totalPts>0 || totalLines>0 || totalDict>0){
+      var msgText='✔ تمت الإضافة بنجاح ('+(totalPts?totalPts+' نقطة ':'')+(totalDict&&!totalPts?totalDict+' طريق ':'')+(totalLines?totalLines+' مسار':'')+').';
+      fb(msgText,'ok');
       $('routesModal').hidden=true;
       window.scrollTo({top:0,behavior:'smooth'});
-      toast(tm,'success');
-    }else if(needManualCols){
-      fb(notes.join(' '),'info');
+      toast(msgText,'success');
     }else{
-      fb(notes.length?notes.join(' '):'لم أجد بيانات صالحة في الملف.','err');
+      fb('تم رفع الملف؛ يرجى تحديد الأعمدة من قسم «ضبط الأعمدة والوحدة» بالأسفل.','info');
+      renderSources();
     }
   }
 
-  $('upload').addEventListener('click',function(){$('fileInput').value='';$('fileInput').click();});
-  $('fileInput').addEventListener('change',function(e){handleFiles(e.target.files);});
+  if($('upload')) $('upload').addEventListener('click',function(){$('fileInput').value='';$('fileInput').click();});
+  if($('fileInput')) $('fileInput').addEventListener('change',function(e){processUploadedFiles(e.target.files);});
   var drop=$('drop');
-  ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('drag')})});
-  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('drag')})});
-  drop.addEventListener('drop',function(e){handleFiles(e.dataTransfer.files);});
+  if(drop){
+    ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('drag')})});
+    ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('drag')})});
+    drop.addEventListener('drop',function(e){processUploadedFiles(e.dataTransfer.files);});
+  }
 
-  $('tpl').addEventListener('click',function(){
+  if($('tpl')) $('tpl').addEventListener('click',function(){
     if(typeof XLSX==='undefined'){toast('مكتبة Excel غير متاحة حالياً.','error');return;}
     var rows=[HEAD,
       ['15','طريق تبوك - تيماء','تبوك ➔ تيماء',2040,28.3420,36.6320,120],
@@ -918,7 +919,8 @@
     XLSX.writeFile(wb,'نموذج_العلامات_والطرق.xlsx');
     toast('تم تحميل النموذج.','success');
   });
-  $('demo').addEventListener('click',function(){
+
+  if($('demo')) $('demo').addEventListener('click',function(){
     var rows=[];
     for(var k=755;k<=770;k++){
       rows.push({road:'15',name:'طريق الملك فهد',dir:'شمال',lat:28.30+(k-755)*0.0085+Math.sin(k/3)*0.0006,lon:36.50+(k-755)*0.0071,v:k});
@@ -928,9 +930,14 @@
     S.sources.push({id:newId(),name:'بيانات تجريبية (ليست حقيقية)',type:'kml',rows:rows,demo:true});
     rebuildAll();$('routesModal').hidden=true;toast('تم تحميل بيانات تجريبية.','info');
   });
-  $('clearAll').addEventListener('click',function(){if(!confirm('هل تريد حذف كل الملفات المحفوظة على هذا الجهاز؟'))return;S.sources=S.sources.filter(function(s){return s.remote;});rebuildAll();fb('تم مسح ملفات الجهاز.','info');});
 
-  // قائمة الملفات + ضبط الأعمدة (يدعم النقاط + أسماء الطرق والسرعات)
+  if($('clearAll')) $('clearAll').addEventListener('click',function(){
+    if(!confirm('هل تريد حذف كل الملفات المحفوظة على هذا الجهاز؟'))return;
+    S.sources=S.sources.filter(function(s){return s.remote;});
+    rebuildAll();
+    fb('تم مسح ملفات الجهاز.','info');
+  });
+
   function selectFor(label,headers,optional,idx,onch){
     var w=document.createElement('div'),l=document.createElement('label');l.className='l';l.textContent=label;
     var s=document.createElement('select');
@@ -939,8 +946,9 @@
     s.value=String(idx>=0?idx:(optional?-1:0));s.addEventListener('change',onch);
     w.appendChild(l);w.appendChild(s);return {wrap:w,sel:s};
   }
+
   function renderSources(){
-    var box=$('srcList');box.innerHTML='';
+    var box=$('srcList'); if(!box) return; box.innerHTML='';
     if(!S.sources.length){var e=document.createElement('div');e.className='fb info';e.textContent='لا توجد ملفات مرفوعة. ارفع ملف Excel أو KMZ من الأعلى.';box.appendChild(e);return;}
     S.sources.forEach(function(s){
       var isH=isSourceHidden(s),mod=canMod(s);
@@ -955,7 +963,7 @@
       var tg=document.createElement('span');tg.className='chip';tg.style.fontWeight='800';
       if(!s.remote){tg.textContent=s.demo?'تجريبي':'على الجهاز';tg.style.color='#475569';}
       else if(s.shared){
-        tg.textContent=s.byAdmin?'مشترك (إدارة)':'مشترك'+(s.mine?' · لي':' · '+(s.ownerName||'مراقب'));
+        tg.textContent=s.byAdmin?'مشترك للكل':'مشترك'+(s.mine?' · لي':' · '+(s.ownerName||'مراقب'));
         tg.style.color='#047857';
       }else{tg.textContent='خاص بحسابي';tg.style.color='#1d4ed8';}
       chips.appendChild(tg);
@@ -990,7 +998,7 @@
           };
           s.unit=unitSel.value;
           rebuildAll();
-          if(s.remote)pushRemote(s);
+          if(s.remote && sb) sb.from('km_tracks').update({payload:ser(s)}).eq('id',s.id);
         }
         var sels={
           road:selectFor('رقم الطريق',headers,true,s.map.road,ch),
@@ -1009,18 +1017,18 @@
       box.appendChild(d);
     });
   }
-  $('closeRoutes').addEventListener('click',function(){$('routesModal').hidden=true;});
+  if($('closeRoutes')) $('closeRoutes').addEventListener('click',function(){$('routesModal').hidden=true;});
 
   // ======================= البحث والنتيجة =======================
-  $('tabCoord').addEventListener('click',function(){tab('C');});
-  $('tabRoad').addEventListener('click',function(){tab('R');});
+  if($('tabCoord')) $('tabCoord').addEventListener('click',function(){tab('C');});
+  if($('tabRoad')) $('tabRoad').addEventListener('click',function(){tab('R');});
   function tab(t){
     $('panelCoord').hidden=t!=='C';$('panelRoad').hidden=t!=='R';
     $('tabCoord').classList.toggle('on',t==='C');$('tabRoad').classList.toggle('on',t==='R');
   }
   function uniq(a){var s={},o=[];a.forEach(function(x){if(!s[x]){s[x]=1;o.push(x);}});return o;}
   function fillRoads(){
-    var sel=$('road');sel.innerHTML='';
+    var sel=$('road');if(!sel)return;sel.innerHTML='';
     S.roads.forEach(function(r){
       var meta=lookupRoadMeta(r,'');
       var o=document.createElement('option');o.value=r;
@@ -1030,19 +1038,21 @@
     fillDirs();
   }
   function fillDirs(){
+    var sel=$('dir');if(!sel)return;
     var road=$('road').value,dirs=uniq(S.rows.filter(function(r){return r.road===road;}).map(function(r){return r.dir;}));
-    var sel=$('dir');sel.innerHTML='';
+    sel.innerHTML='';
     dirs.forEach(function(d){var o=document.createElement('option');o.value=d;o.textContent=d||'(بدون اتجاه)';sel.appendChild(o);});
-    $('dirBox').hidden=dirs.length<=1&&(dirs[0]===''||dirs.length===0);
+    if($('dirBox')) $('dirBox').hidden=dirs.length<=1&&(dirs[0]===''||dirs.length===0);
     fillMk();
   }
   function fillMk(){
-    var g=S.groups[$('road').value+'\u0001'+$('dir').value],dl=$('mkList');dl.innerHTML='';
+    var dl=$('mkList');if(!dl)return;
+    var g=S.groups[$('road').value+'\u0001'+$('dir').value];dl.innerHTML='';
     if(!g)return;
     g.pts.slice(0,3000).forEach(function(p){var o=document.createElement('option');o.value=String(+p.v.toFixed(3));dl.appendChild(o);});
   }
-  $('road').addEventListener('change',fillDirs);
-  $('dir').addEventListener('change',fillMk);
+  if($('road')) $('road').addEventListener('change',fillDirs);
+  if($('dir')) $('dir').addEventListener('change',fillMk);
 
   function fillResult(info){
     var f=fmtChain(info.K),coords=LRM+info.lat.toFixed(6)+', '+info.lon.toFixed(6)+LRM;
@@ -1080,8 +1090,8 @@
     $('report').value=rep.join('\n');updWa();$('copyMsg').textContent='';
   }
   function updWa(){$('wa').href='https://wa.me/?text='+encodeURIComponent($('report').value);}
-  $('report').addEventListener('input',updWa);
-  $('copy').addEventListener('click',async function(){
+  if($('report')) $('report').addEventListener('input',updWa);
+  if($('copy')) $('copy').addEventListener('click',async function(){
     var ta=$('report'),m=$('copyMsg');
     try{await navigator.clipboard.writeText(ta.value);m.textContent='✔ تم النسخ';}
     catch(e){
@@ -1122,10 +1132,10 @@
     if(!c){m.className='msg err';m.textContent='ما قدرت أقرأ الإحداثيات. اكتبها مثل: 28.3835, 36.5662';return;}
     locateAt(c.lat,c.lon,c.sw);
   }
-  $('goCoord').addEventListener('click',locateCoord);
-  $('coord').addEventListener('keydown',function(e){if(e.key==='Enter')locateCoord();});
-  $('coord').addEventListener('paste',function(){setTimeout(locateCoord,60);});
-  $('gps').addEventListener('click',function(){
+  if($('goCoord')) $('goCoord').addEventListener('click',locateCoord);
+  if($('coord')) $('coord').addEventListener('keydown',function(e){if(e.key==='Enter')locateCoord();});
+  if($('coord')) $('coord').addEventListener('paste',function(){setTimeout(locateCoord,60);});
+  if($('gps')) $('gps').addEventListener('click',function(){
     if(!navigator.geolocation){toast('المتصفح لا يدعم GPS. الصق الإحداثيات يدوياً.','error');return;}
     var b=$('gps'),tx=$('gpsText');b.classList.add('pulse');tx.textContent='جاري التقاط موقعك...';
     navigator.geolocation.getCurrentPosition(function(pos){
@@ -1152,11 +1162,12 @@
     var meta=lookupRoadMeta(g.road,r.a.name||r.b.name);
     show({road:g.road,name:meta.name,speed:meta.speed,dir:g.dir,K:r.K,a:r.a,b:r.b,gap:r.gap,lat:r.lat,lon:r.lon,refLine:ref});
   }
-  $('goRoad').addEventListener('click',locateRoad);
-  $('mk').addEventListener('keydown',function(e){if(e.key==='Enter')locateRoad();});
-  $('off').addEventListener('keydown',function(e){if(e.key==='Enter')locateRoad();});
+  if($('goRoad')) $('goRoad').addEventListener('click',locateRoad);
+  if($('mk')) $('mk').addEventListener('keydown',function(e){if(e.key==='Enter')locateRoad();});
+  if($('off')) $('off').addEventListener('keydown',function(e){if(e.key==='Enter')locateRoad();});
 
-  restore();resize();rebuildAll(false);applyAuth();
+  try{var j=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(j))S.sources=j;}catch(e){}
+  resize();rebuildAll(false);applyAuth();
   loadSystemMeta().then(function(){
     if(sb){sb.auth.getSession().then(function(r){afterAuth(r&&r.data&&r.data.session);}).catch(function(){loadRemote();});}
   });
