@@ -395,7 +395,7 @@ function locateByCoord(groups,lat,lon){
   var $=function(id){return document.getElementById(id)};
   var S={sources:[],rows:[],lines:[],groups:{},roads:[],user:null,isAdmin:false};
   var KEY='kmloc.v2';
-  var SUPABASE_URL='https://lhbtvppvnejkhbqgdvol.supabase.co',SUPABASE_KEY='sb_publishable_uD6vPqzFgUsgPrEMplqrQw_h7fp3kdB';
+  var SUPABASE_URL='https://eletgcauejnzrnaammqx.supabase.co',SUPABASE_KEY='sb_publishable_q1-HefW5i9C3djOpABF2UA_YVLloz-a';
   var sb=null;try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
   function strip(s){return String(s).replace(/‎/g,'');}
   window.KMBridge={parse:function(t){return parseCoord(t);},
@@ -661,7 +661,8 @@ function locateByCoord(groups,lat,lon){
     $('loginBtn').disabled=true;
     var r=await sb.auth.signInWithPassword({email:u.indexOf('@')>0?u:u+'@'+DOM,password:pw});
     $('loginBtn').disabled=false;
-    if(r.error){er.hidden=false;er.textContent='اسم المستخدم أو كلمة السر غير صحيحة.';return;}
+    if(r.error){er.hidden=false;var m=String(r.error.message||'');
+      er.textContent=/not confirmed/i.test(m)?'الحساب غير مؤكَّد. في Supabase افتح المستخدم واختر Confirm user.':/invalid login/i.test(m)?'اسم المستخدم أو كلمة السر غير صحيحة، أو الحساب غير موجود في هذا المشروع.':'تعذّر الدخول: '+m;return;}
     $('loginPw').value='';
     await afterAuth(r.data&&r.data.session?r.data.session:{user:r.data.user});
   }
