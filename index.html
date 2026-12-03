@@ -1,147 +1,356 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>راصد العلامات الكيلومترية</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261203a">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام العلامات الكيلومترية وإدارة الأعمال</title>
+  <link rel="stylesheet" href="css/app.css" />
 </head>
 <body>
-
-<header>
-  <div class="wrap hrow">
+  <!-- الشريط العلوي -->
+  <header class="topbar">
     <div class="brand">
-      <div class="logo"><svg viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg></div>
-      <div><h1>راصد العلامات الكيلومترية</h1><div class="sub">مهندسو السلامة المرورية والطرق - تبوك</div></div>
-    </div>
-    <button id="openWorks" type="button" class="btn lt sm" hidden>🛠 الأعمال</button>
-    <button id="openRoutes" type="button" class="btn em sm"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg><span id="routesCount">المسارات (0)</span></button>
-  </div>
-</header>
-
-<main>
-  <!-- 1) الخريطة -->
-  <section class="card mapcard">
-    <div class="mapwrap">
-      <canvas id="map" aria-label="خريطة العلامات"></canvas>
-      <div class="fl">
-        <button type="button" id="lay">قمر صناعي 🛰️</button>
-        <button type="button" id="nm" class="wh">أسماء الطرق ✓</button>
-        <button type="button" id="zall" class="wh">إظهار الكل</button>
-        <button type="button" id="zin" class="sq" aria-label="تكبير">+</button>
-        <button type="button" id="zout" class="sq" aria-label="تصغير">−</button>
-      </div>
-      <div id="pop" hidden></div>
-    </div>
-    <div class="mapfoot"><span id="mapHint">اضغط على أي نقطة (علامة) لعرض بياناتها</span><b id="ptCount">0 نقطة</b></div>
-    <div class="note" id="tileNote" hidden>صور الخريطة لا تُحمَّل في هذا العرض. افتح الصفحة من متصفحك أو من موقعك لتظهر الخريطة الحقيقية خلف النقاط.</div>
-  </section>
-
-  <!-- 2) البحث -->
-  <section class="card pad">
-    <div class="tabs">
-      <button type="button" id="tabCoord" class="on">بالإحداثيات</button>
-      <button type="button" id="tabRoad">بالطريق والعلامة</button>
+      <h1>نظام المسارات والأعمال الميدانية</h1>
+      <span id="roleBadge" class="badge">زائر</span>
     </div>
 
-    <div id="panelCoord" class="stack">
-      <button id="gps" type="button" class="btn em full" style="padding:13px"><svg viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span id="gpsText">موقعي الحالي (GPS)</span></button>
-      <div>
-        <label class="l" for="coord">أو الصق الإحداثيات (من خرائط قوقل أو واتساب)</label>
-        <div class="row2">
-          <input id="coord" class="ltr" type="text" dir="ltr" placeholder="28.3835, 36.5662" autocomplete="off">
-          <button id="goCoord" type="button" class="btn dk" style="white-space:nowrap">تحديد</button>
+    <!-- الزاوية العلوية اليسرى المعاد تصميمها -->
+    <div class="top-left-actions">
+      <nav class="quick-links">
+        <button class="nav-btn active" data-view="home" onclick="AppCore.switchView('home')">الصفحة الأساسية</button>
+        <button class="nav-btn" data-view="works" onclick="AppCore.switchView('works')">صفحة الأعمال</button>
+      </nav>
+
+      <div class="dropdown-wrapper">
+        <button id="menuToggleBtn" class="btn btn-primary" onclick="AppCore.toggleTopMenu()">
+          ☰ القائمة وإدارة المسارات
+        </button>
+        <div id="topLeftDropdown" class="dropdown-panel hidden">
+          <div id="authMenuSection">
+            <button class="menu-item" onclick="AppCore.openModal('loginModal')">🔐 تسجيل الدخول</button>
+          </div>
+          <div id="loggedInMenuSection" class="hidden">
+            <div class="user-summary">
+              <strong id="currentUserName">المستخدم</strong>
+              <small id="currentUserRoleText"></small>
+            </div>
+            <hr />
+            <button class="menu-item" onclick="AppCore.openModal('tracksManagerModal')">🛣️ إدارة المسارات والملفات</button>
+            <button class="menu-item" onclick="AppCore.openModal('roadDictModal')">📖 قاعدة بيانات الطرق (الاسم والسرعة)</button>
+            <button id="usersAdminBtn" class="menu-item hidden" onclick="AppCore.openModal('usersModal')">👥 إدارة المستخدمين والصلاحيات</button>
+            <button id="sessionSettingsBtn" class="menu-item hidden" onclick="AppCore.openModal('sessionModal')">⏱️ إعدادات مدة الجلسة</button>
+            <hr />
+            <button class="menu-item danger" onclick="AppCore.logout()">🚪 تسجيل الخروج</button>
+          </div>
         </div>
-        <div class="msg" id="msgCoord"></div>
       </div>
     </div>
+  </header>
 
-    <div id="panelRoad" class="stack" hidden>
-      <div class="grid2">
-        <div><label class="l" for="road">رقم الطريق</label><select id="road"></select></div>
-        <div id="dirBox"><label class="l" for="dir">الاتجاه</label><select id="dir"></select></div>
-      </div>
-      <div class="grid2">
-        <div><label class="l" for="mk">العلامة الكيلومترية</label><input id="mk" class="ltr" type="text" dir="ltr" inputmode="decimal" list="mkList" placeholder="مثال: 2200 أو 5+500" autocomplete="off"><datalist id="mkList"></datalist></div>
-        <div><label class="l" for="off">المسافة بالمتر (اختياري)</label>
-          <div class="row2"><input id="off" class="ltr" type="number" dir="ltr" inputmode="decimal" min="0" placeholder="0" style="flex:1;min-width:0"><select id="side" style="width:auto"><option value="1">بعد</option><option value="-1">قبل</option></select></div></div>
-      </div>
-      <button id="goRoad" type="button" class="btn dk full">حدّد الموقع</button>
-      <div class="msg" id="msgRoad"></div>
-    </div>
-  </section>
-
-  <!-- 3) النتيجة -->
-  <section id="result" class="res" hidden>
-    <div class="res-top">
-      <div><span class="eyebrow">رقم الطريق</span><h2 id="rRoad">--</h2><div class="rname" id="rName"></div></div>
-      <div class="distbox" id="distBox"><span>البعد عن محور الطريق</span><b id="rDist" dir="ltr">-- م</b></div>
-    </div>
-    <div class="chain"><span class="small">العلامة الكيلومترية</span><div class="num" id="rChain" dir="ltr">--</div><span class="small" id="rDir"></span></div>
-    <div class="kv" id="rKv"></div>
-    <div class="warnbox" id="rWarn" hidden></div>
-    <!-- 4) المشاركة -->
-    <div class="actions">
-      <a id="wa" class="btn wa" href="#" target="_blank" rel="noopener">مشاركة عبر واتساب</a>
-      <button id="copy" type="button" class="btn lt">نسخ التقرير</button>
-      <a id="gmap" class="btn lt" href="#" target="_blank" rel="noopener">خرائط قوقل</a>
-    </div>
-    <div class="cm" id="copyMsg"></div>
-    <details><summary>عرض / تعديل نص التقرير</summary><textarea id="report"></textarea></details>
-  </section>
-</main>
-
-<!-- شاشة المسارات -->
-<div id="worksModal" class="modal" hidden>
-  <div class="sheet" style="max-height:96vh;height:96vh">
-    <div class="sh-head"><div><h3>أعمال الصيانة</h3><p>العادية والتصحيحية · صور · تقرير يومي</p></div><button id="closeWorks" type="button" aria-label="إغلاق">&times;</button></div>
-    <div id="wTabs" class="wtabs"></div>
-    <div class="sh-body" id="wBody"></div>
-    <div id="wMsg" class="fb info" hidden style="margin:0 14px 12px"></div>
-  </div>
-</div>
-
-<div id="routesModal" class="modal" hidden>
-  <div class="sheet">
-    <div class="sh-head"><div><h3>المسارات ورفع الملفات</h3><p>Excel (.xlsx .xls .csv) و KMZ / KML</p></div><button id="closeRoutes" type="button" aria-label="إغلاق">&times;</button></div>
-    <div class="sh-body">
-      <div id="lockBox" class="stack">
-        <div class="fb info" id="lockInfo">سجّل الدخول لتُحفظ مساراتك في حسابك ويمكنك مشاركتها مع الجميع. بدون دخول تبقى المسارات على جهازك فقط.</div>
-        <div id="loginRow" style="display:flex;gap:8px;flex-wrap:wrap">
-          <input type="text" id="loginUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" style="flex:1;min-width:120px">
-          <input type="password" id="loginPw" placeholder="كلمة السر" autocomplete="current-password" style="flex:1;min-width:120px">
-          <button id="loginBtn" type="button" class="btn em">دخول</button>
+  <!-- المحتوى الرئيسي -->
+  <main class="container">
+    <!-- 1. الصفحة الأساسية (الاستعلام بالإحداثيات) -->
+    <section id="view-home" class="view-section active">
+      <div class="card">
+        <h2>الاستعلام عن العلامة الكيلومترية وبيانات الطريق</h2>
+        <p class="hint">أدخل الإحداثيات لاستخراج العلامة الكيلومترية، رقم الطريق، اسم الطريق، والسرعة النظامية.</p>
+        
+        <div class="form-grid">
+          <div class="form-group">
+            <label>خط العرض (Latitude)</label>
+            <input type="number" step="any" id="latInput" placeholder="مثال: 27.6298" />
+          </div>
+          <div class="form-group">
+            <label>خط الطول (Longitude)</label>
+            <input type="number" step="any" id="lngInput" placeholder="مثال: 38.5439" />
+          </div>
         </div>
-        <div id="logoutRow" hidden style="display:none;gap:8px;align-items:center"><b id="whoName" style="flex:1"></b><button id="logoutBtn" type="button" class="btn lt sm">خروج</button></div>
-        <div class="fb err" id="lockErr" hidden></div>
+
+        <div class="actions-row">
+          <button class="btn btn-primary" onclick="LocatorModule.searchByCoords()">🔍 استعلام الآن</button>
+          <button class="btn btn-secondary" onclick="LocatorModule.useCurrentLocation()">📍 موقعي الحالي</button>
+        </div>
+
+        <!-- بطاقة النتائج المحدثة (تتضمن اسم الطريق والسرعة) -->
+        <div id="coordResultBox" class="result-card hidden">
+          <h3>نتيجة الاستعلام</h3>
+          <div class="result-grid">
+            <div class="res-item">
+              <span>العلامة الكيلومترية</span>
+              <strong id="resKm">--</strong>
+            </div>
+            <div class="res-item">
+              <span>رقم الطريق</span>
+              <strong id="resRoadNum">--</strong>
+            </div>
+            <div class="res-item highlight">
+              <span>اسم الطريق</span>
+              <strong id="resRoadName">--</strong>
+            </div>
+            <div class="res-item">
+              <span>السرعة النظامية</span>
+              <strong id="resRoadSpeed">--</strong>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="drop" id="drop">
-        <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv,.kmz,.kml" hidden>
-        <button id="upload" type="button" class="btn em full" style="padding:12px">رفع ملف Excel / CSV أو KMZ / KML</button>
-        <label id="tgtRow" style="font-size:.8rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:6px"><input type="checkbox" id="tgtShared"> مشاركة مع الجميع عند الرفع</label>
-        <div style="font-size:.72rem;color:var(--mut,#64748b)" id="tgtHint">بدون دخول: ما ترفعه يبقى على جهازك ولا يراه أحد.</div>
-        <button id="tpl" type="button" class="btn lt full">تحميل نموذج Excel جاهز</button>
-        <div class="fb info" id="fb" hidden></div>
+
+      <!-- رابط سريع للمراقبين -->
+      <div class="card link-share-box">
+        <div>
+          <strong>🔗 الرابط المباشر للمراقبين (صفحة الأعمال):</strong>
+          <code id="observerDirectLink"></code>
+        </div>
+        <button class="btn btn-secondary" onclick="AppCore.copyObserverLink()">نسخ الرابط</button>
       </div>
-      <div>
-        <div class="links"><b style="font-size:.8rem">المسارات:</b><span id="admLinks"><button id="demo" type="button" style="color:var(--em)">بيانات تجريبية</button> &nbsp; <button id="clearAll" type="button">مسح ملفات الجهاز</button></span></div>
-        <div id="srcList" class="stack" style="margin-top:8px"></div>
+    </section>
+
+    <!-- 2. صفحة الأعمال (للمراقبين والمشرفين) -->
+    <section id="view-works" class="view-section hidden">
+      <div class="card">
+        <div class="section-header">
+          <h2>إضافة ومتابعة الأعمال الميدانية</h2>
+          <span class="badge info">وصول سريع للمراقبين</span>
+        </div>
+
+        <div id="worksAuthWarning" class="alert warning hidden">
+          يرجى تسجيل الدخول بحساب مراقب أو مهندس لتسجيل الأعمال، أو <a href="#" onclick="AppCore.openModal('loginModal')">اضغط هنا لتسجيل الدخول</a>.
+        </div>
+
+        <form id="workEntryForm" onsubmit="WorksModule.submitWork(event)">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>رقم الطريق</label>
+              <input type="text" id="workRoadNum" required placeholder="أدخل رقم الطريق" oninput="WorksModule.autoFillRoadInfo()" />
+            </div>
+            <div class="form-group">
+              <label>اسم الطريق (يُجلب تلقائياً)</label>
+              <input type="text" id="workRoadName" readonly placeholder="سيظهر اسم الطريق تلقائياً" />
+            </div>
+            <div class="form-group">
+              <label>العلامة الكيلومترية (KM)</label>
+              <input type="text" id="workKm" required placeholder="مثال: 145+200" />
+            </div>
+            <div class="form-group">
+              <label>نوع العمل / الملاحظة</label>
+              <input type="text" id="workType" required placeholder="صيانة، مسح، لوحات إرشادية..." />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">➕ حفظ وإضافة العمل</button>
+        </form>
+
+        <hr />
+        <h3>سجل الأعمال المضافة</h3>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>رقم الطريق</th>
+                <th>اسم الطريق</th>
+                <th>العلامة (KM)</th>
+                <th>نوع العمل</th>
+                <th>بواسطة</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody id="worksTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== النوافذ المنبثقة (Modals) ==================== -->
+
+  <!-- 1. نافذة تسجيل الدخول المستقلة -->
+  <div id="loginModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>تسجيل الدخول للنظام</h3>
+        <button class="close-btn" onclick="AppCore.closeModal('loginModal')">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="AppCore.switchLoginTab('staff')">مدير نظام / مهندس</button>
+        <button class="tab-btn" onclick="AppCore.switchLoginTab('observer')">مراقب (دخول سريع)</button>
+      </div>
+
+      <form id="loginForm" onsubmit="AppCore.handleLogin(event)">
+        <input type="hidden" id="loginMode" value="staff" />
+        <div class="form-group" id="loginIdentifierGroup">
+          <label id="loginIdentifierLabel">البريد الإلكتروني</label>
+          <input type="text" id="loginIdentifier" required placeholder="admin@system.com" />
+        </div>
+        <div class="form-group">
+          <label>الرقم السري</label>
+          <input type="password" id="loginPassword" required placeholder="••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary full-width">دخول</button>
+      </form>
+      <p class="hint small">حساب مدير النظام الافتراضي: <code>admin@system.com</code> / الرقم السري: <code>admin123</code></p>
+    </div>
+  </div>
+
+  <!-- 2. نافذة إدارة المسارات والملفات (مع التوجيه التلقائي بعد الإضافة) -->
+  <div id="tracksManagerModal" class="modal hidden">
+    <div class="modal-content large">
+      <div class="modal-header">
+        <h3>إدارة المسارات والملفات</h3>
+        <button class="close-btn" onclick="AppCore.closeModal('tracksManagerModal')">✕</button>
+      </div>
+
+      <div class="toolbar">
+        <label class="btn btn-primary file-upload-btn">
+          📤 رفع ملف مسارات (JSON/CSV)
+          <input type="file" id="trackFileInput" accept=".json,.csv" onchange="LocatorModule.handleTrackFileUpload(event)" hidden />
+        </label>
+        <button class="btn btn-secondary" onclick="LocatorModule.downloadTrackTemplate()">📥 تحميل النموذج</button>
+      </div>
+
+      <!-- إضافة مسار جديد يدوياً -->
+      <div class="sub-box">
+        <h4>➕ إضافة مسار جديد (سيتم العودة للصفحة الرئيسية تلقائياً بعد الحفظ)</h4>
+        <form onsubmit="LocatorModule.addNewTrackAndRedirect(event)" class="inline-form">
+          <input type="text" id="newTrackRoadNum" placeholder="رقم الطريق (مثال: 15)" required />
+          <input type="text" id="newTrackRoadName" placeholder="اسم الطريق (مثال: طريق تبوك - تيماء)" required />
+          <input type="number" id="newTrackSpeed" placeholder="السرعة (كم/س)" required />
+          <input type="number" step="any" id="newTrackLat" placeholder="خط العرض للبداية" required />
+          <input type="number" step="any" id="newTrackLng" placeholder="خط الطول للبداية" required />
+          <button type="submit" class="btn btn-success">حفظ المسار والعودة للرئيسية</button>
+        </form>
+      </div>
+
+      <!-- جدول التحكم في المسارات (إخفاء، إلغاء مشاركة، حذف) -->
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>رقم الطريق</th>
+              <th>اسم الطريق</th>
+              <th>السرعة</th>
+              <th>الحالة</th>
+              <th>المشاركة</th>
+              <th>التحكم</th>
+            </tr>
+          </thead>
+          <tbody id="tracksManageTableBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
-</div>
 
-<div id="toast" class="toast info" hidden><span id="toastText"></span><button id="toastX" type="button">&times;</button></div>
+  <!-- 3. نافذة قاعدة بيانات الطرق (ربط الرقم بالاسم والسرعة) -->
+  <div id="roadDictModal" class="modal hidden">
+    <div class="modal-content large">
+      <div class="modal-header">
+        <h3>قاموس الطرق (ربط رقم الطريق بالاسم والسرعة)</h3>
+        <button class="close-btn" onclick="AppCore.closeModal('roadDictModal')">✕</button>
+      </div>
+      <p class="hint">أضف أو ارفع بيانات الطرق هنا ليقوم النظام بالتعرف تلقائياً على اسم الطريق وسرعته عند البحث برقم الطريق أو الإحداثيات.</p>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/core.js?v=20261203a"></script>
-<script src="js/locator.js?v=20261203a"></script>
-<script src="js/works.js?v=20261203a"></script>
-<script src="js/report.js?v=20261203a"></script>
+      <div class="toolbar">
+        <label class="btn btn-primary file-upload-btn">
+          📤 رفع ملف بيانات الطرق (CSV/JSON)
+          <input type="file" accept=".csv,.json" onchange="LocatorModule.uploadRoadDictionary(event)" hidden />
+        </label>
+        <button class="btn btn-secondary" onclick="LocatorModule.downloadRoadDictTemplate()">📥 تحميل نموذج بيانات الطرق</button>
+      </div>
+
+      <form onsubmit="LocatorModule.saveRoadDictEntry(event)" class="inline-form">
+        <input type="text" id="dictRoadNum" placeholder="رقم الطريق" required />
+        <input type="text" id="dictRoadName" placeholder="اسم الطريق" required />
+        <input type="number" id="dictRoadSpeed" placeholder="السرعة (كم/س)" required />
+        <button type="submit" class="btn btn-primary">حفظ / تحديث الطريق</button>
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>رقم الطريق</th>
+              <th>اسم الطريق</th>
+              <th>السرعة النظامية</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="roadDictTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. نافذة إدارة المستخدمين (مدير النظام + المهندسين + المراقبين) -->
+  <div id="usersModal" class="modal hidden">
+    <div class="modal-content large">
+      <div class="modal-header">
+        <h3>إدارة المستخدمين والصلاحيات</h3>
+        <button class="close-btn" onclick="AppCore.closeModal('usersModal')">✕</button>
+      </div>
+
+      <!-- إضافة مهندس (متاح لمدير النظام فقط) -->
+      <div id="addEngineerBox" class="sub-box hidden">
+        <h4>إضافة حساب مهندس جديد (مدير النظام فقط)</h4>
+        <form onsubmit="AppCore.createUser(event, 'engineer')" class="inline-form">
+          <input type="text" id="engName" placeholder="اسم المهندس" required />
+          <input type="email" id="engEmail" placeholder="البريد الإلكتروني" required />
+          <input type="password" id="engPass" placeholder="الرقم السري" required />
+          <button type="submit" class="btn btn-primary">إضافة مهندس</button>
+        </form>
+      </div>
+
+      <!-- إضافة مراقب (متاح للمهندس ومدير النظام - بدون إيميل) -->
+      <div class="sub-box">
+        <h4>إضافة حساب مراقب (اسم مستخدم ورقم سري فقط بدون إيميل)</h4>
+        <form onsubmit="AppCore.createUser(event, 'observer')" class="inline-form">
+          <input type="text" id="obsDisplayName" placeholder="الاسم الكامل للمراقب" required />
+          <input type="text" id="obsUsername" placeholder="اسم المستخدم للدخول" required />
+          <input type="password" id="obsPass" placeholder="الرقم السري" required />
+          <button type="submit" class="btn btn-success">إضافة مراقب</button>
+        </form>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>المعرف / الإيميل</th>
+              <th>الصلاحية</th>
+              <th>أُنشئ بواسطة</th>
+              <th>حذف</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. نافذة إعدادات الجلسة (مدير النظام فقط) -->
+  <div id="sessionModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>التحكم في مدة تسجيل الدخول</h3>
+        <button class="close-btn" onclick="AppCore.closeModal('sessionModal')">✕</button>
+      </div>
+      <form onsubmit="AppCore.saveSessionPolicy(event)">
+        <div class="form-group">
+          <label>وضع بقاء تسجيل الدخول:</label>
+          <select id="sessionModeSelect" onchange="AppCore.toggleSessionHoursInput()">
+            <option value="permanent">دائم (لا يتم تسجيل الخروج تلقائياً)</option>
+            <option value="timed">محدد بوقت (تسجيل خروج تلقائي بعد مدة)</option>
+          </select>
+        </div>
+        <div class="form-group hidden" id="sessionHoursGroup">
+          <label>المدة بالساعات (مثلاً: 24 ساعة):</label>
+          <input type="number" id="sessionHoursInput" min="1" max="720" value="24" />
+        </div>
+        <button type="submit" class="btn btn-primary full-width">حفظ الإعدادات</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/locator.js"></script>
+  <script src="js/works.js"></script>
 </body>
 </html>
