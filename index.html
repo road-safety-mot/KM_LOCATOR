@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>راصد العلامات الكيلومترية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=20261203a">
+</head>
+<body>
+
+<header>
+  <div class="wrap hrow">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg></div>
+      <div><h1>راصد العلامات الكيلومترية</h1><div class="sub">مهندسو السلامة المرورية والطرق - تبوك</div></div>
+    </div>
+    <button id="openWorks" type="button" class="btn lt sm" hidden>🛠 الأعمال</button>
+    <button id="openRoutes" type="button" class="btn em sm"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg><span id="routesCount">المسارات (0)</span></button>
+  </div>
+</header>
+
+<main>
+  <!-- 1) الخريطة -->
+  <section class="card mapcard">
+    <div class="mapwrap">
+      <canvas id="map" aria-label="خريطة العلامات"></canvas>
+      <div class="fl">
+        <button type="button" id="lay">قمر صناعي 🛰️</button>
+        <button type="button" id="nm" class="wh">أسماء الطرق ✓</button>
+        <button type="button" id="zall" class="wh">إظهار الكل</button>
+        <button type="button" id="zin" class="sq" aria-label="تكبير">+</button>
+        <button type="button" id="zout" class="sq" aria-label="تصغير">−</button>
+      </div>
+      <div id="pop" hidden></div>
+    </div>
+    <div class="mapfoot"><span id="mapHint">اضغط على أي نقطة (علامة) لعرض بياناتها</span><b id="ptCount">0 نقطة</b></div>
+    <div class="note" id="tileNote" hidden>صور الخريطة لا تُحمَّل في هذا العرض. افتح الصفحة من متصفحك أو من موقعك لتظهر الخريطة الحقيقية خلف النقاط.</div>
+  </section>
+
+  <!-- 2) البحث -->
+  <section class="card pad">
+    <div class="tabs">
+      <button type="button" id="tabCoord" class="on">بالإحداثيات</button>
+      <button type="button" id="tabRoad">بالطريق والعلامة</button>
+    </div>
+
+    <div id="panelCoord" class="stack">
+      <button id="gps" type="button" class="btn em full" style="padding:13px"><svg viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span id="gpsText">موقعي الحالي (GPS)</span></button>
+      <div>
+        <label class="l" for="coord">أو الصق الإحداثيات (من خرائط قوقل أو واتساب)</label>
+        <div class="row2">
+          <input id="coord" class="ltr" type="text" dir="ltr" placeholder="28.3835, 36.5662" autocomplete="off">
+          <button id="goCoord" type="button" class="btn dk" style="white-space:nowrap">تحديد</button>
+        </div>
+        <div class="msg" id="msgCoord"></div>
+      </div>
+    </div>
+
+    <div id="panelRoad" class="stack" hidden>
+      <div class="grid2">
+        <div><label class="l" for="road">رقم الطريق</label><select id="road"></select></div>
+        <div id="dirBox"><label class="l" for="dir">الاتجاه</label><select id="dir"></select></div>
+      </div>
+      <div class="grid2">
+        <div><label class="l" for="mk">العلامة الكيلومترية</label><input id="mk" class="ltr" type="text" dir="ltr" inputmode="decimal" list="mkList" placeholder="مثال: 2200 أو 5+500" autocomplete="off"><datalist id="mkList"></datalist></div>
+        <div><label class="l" for="off">المسافة بالمتر (اختياري)</label>
+          <div class="row2"><input id="off" class="ltr" type="number" dir="ltr" inputmode="decimal" min="0" placeholder="0" style="flex:1;min-width:0"><select id="side" style="width:auto"><option value="1">بعد</option><option value="-1">قبل</option></select></div></div>
+      </div>
+      <button id="goRoad" type="button" class="btn dk full">حدّد الموقع</button>
+      <div class="msg" id="msgRoad"></div>
+    </div>
+  </section>
+
+  <!-- 3) النتيجة -->
+  <section id="result" class="res" hidden>
+    <div class="res-top">
+      <div><span class="eyebrow">رقم الطريق</span><h2 id="rRoad">--</h2><div class="rname" id="rName"></div></div>
+      <div class="distbox" id="distBox"><span>البعد عن محور الطريق</span><b id="rDist" dir="ltr">-- م</b></div>
+    </div>
+    <div class="chain"><span class="small">العلامة الكيلومترية</span><div class="num" id="rChain" dir="ltr">--</div><span class="small" id="rDir"></span></div>
+    <div class="kv" id="rKv"></div>
+    <div class="warnbox" id="rWarn" hidden></div>
+    <!-- 4) المشاركة -->
+    <div class="actions">
+      <a id="wa" class="btn wa" href="#" target="_blank" rel="noopener">مشاركة عبر واتساب</a>
+      <button id="copy" type="button" class="btn lt">نسخ التقرير</button>
+      <a id="gmap" class="btn lt" href="#" target="_blank" rel="noopener">خرائط قوقل</a>
+    </div>
+    <div class="cm" id="copyMsg"></div>
+    <details><summary>عرض / تعديل نص التقرير</summary><textarea id="report"></textarea></details>
+  </section>
+</main>
+
+<!-- شاشة المسارات -->
+<div id="worksModal" class="modal" hidden>
+  <div class="sheet" style="max-height:96vh;height:96vh">
+    <div class="sh-head"><div><h3>أعمال الصيانة</h3><p>العادية والتصحيحية · صور · تقرير يومي</p></div><button id="closeWorks" type="button" aria-label="إغلاق">&times;</button></div>
+    <div id="wTabs" class="wtabs"></div>
+    <div class="sh-body" id="wBody"></div>
+    <div id="wMsg" class="fb info" hidden style="margin:0 14px 12px"></div>
+  </div>
+</div>
+
+<div id="routesModal" class="modal" hidden>
+  <div class="sheet">
+    <div class="sh-head"><div><h3>المسارات ورفع الملفات</h3><p>Excel (.xlsx .xls .csv) و KMZ / KML</p></div><button id="closeRoutes" type="button" aria-label="إغلاق">&times;</button></div>
+    <div class="sh-body">
+      <div id="lockBox" class="stack">
+        <div class="fb info" id="lockInfo">سجّل الدخول لتُحفظ مساراتك في حسابك ويمكنك مشاركتها مع الجميع. بدون دخول تبقى المسارات على جهازك فقط.</div>
+        <div id="loginRow" style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="text" id="loginUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" style="flex:1;min-width:120px">
+          <input type="password" id="loginPw" placeholder="كلمة السر" autocomplete="current-password" style="flex:1;min-width:120px">
+          <button id="loginBtn" type="button" class="btn em">دخول</button>
+        </div>
+        <div id="logoutRow" hidden style="display:none;gap:8px;align-items:center"><b id="whoName" style="flex:1"></b><button id="logoutBtn" type="button" class="btn lt sm">خروج</button></div>
+        <div class="fb err" id="lockErr" hidden></div>
+      </div>
+      <div class="drop" id="drop">
+        <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv,.kmz,.kml" hidden>
+        <button id="upload" type="button" class="btn em full" style="padding:12px">رفع ملف Excel / CSV أو KMZ / KML</button>
+        <label id="tgtRow" style="font-size:.8rem;font-weight:700;display:none;align-items:center;justify-content:center;gap:6px"><input type="checkbox" id="tgtShared"> مشاركة مع الجميع عند الرفع</label>
+        <div style="font-size:.72rem;color:var(--mut,#64748b)" id="tgtHint">بدون دخول: ما ترفعه يبقى على جهازك ولا يراه أحد.</div>
+        <button id="tpl" type="button" class="btn lt full">تحميل نموذج Excel جاهز</button>
+        <div class="fb info" id="fb" hidden></div>
+      </div>
+      <div>
+        <div class="links"><b style="font-size:.8rem">المسارات:</b><span id="admLinks"><button id="demo" type="button" style="color:var(--em)">بيانات تجريبية</button> &nbsp; <button id="clearAll" type="button">مسح ملفات الجهاز</button></span></div>
+        <div id="srcList" class="stack" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast info" hidden><span id="toastText"></span><button id="toastX" type="button">&times;</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="js/core.js?v=20261203a"></script>
+<script src="js/locator.js?v=20261203a"></script>
+<script src="js/works.js?v=20261203a"></script>
+<script src="js/report.js?v=20261203a"></script>
+</body>
+</html>
