@@ -266,7 +266,7 @@
     var w=W.ed;w.lat=+(+lat).toFixed(6);w.lng=+(+lon).toFixed(6);w.dirty=true;
     var r=B.hasData()?B.locate(lat,lon):null,el=$('eLoc'),rn=B.roadName(lat,lon);
     if(r){
-      w.road_number=r.road||'';w.road_name=rn||r.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
+      w.road_number=r.road||'';w.road_name=r.dirName||rn||r.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
       $('eRoad').value=w.road_number;$('eRName').value=w.road_name;$('eDir').value=w.direction;$('eKm').value=w.km_marker;
       el.className='msg ok';el.textContent='العلامة: كم '+r.km+(r.dist!=null?' · يبعد '+Math.round(r.dist)+' م عن محور الطريق':'');
     }else{if(rn){w.road_name=rn;$('eRName').value=rn;}el.className='msg err';el.textContent=B.hasData()?'تعذّر حساب العلامة. أدخلها يدوياً.':'لا توجد مسارات علامات محمّلة. اطلب من المشرف مشاركتها أو أدخل العلامة يدوياً.';}

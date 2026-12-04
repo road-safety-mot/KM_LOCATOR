@@ -22,6 +22,7 @@
     d.forEach(function(x){h+='<button type="button" class="wtab'+(x[0]===t?' on':'')+'" data-t="'+x[0]+'">'+x[1]+'</button>';});
     $('sTabs').innerHTML=h;$('sTabs').hidden=d.length<2;
     [].forEach.call(document.querySelectorAll('#routesModal [data-pane]'),function(p){p.hidden=p.dataset.pane!==t;});
+    if(t==='files')renderRoads();
     if(t==='usr')loadUsers();
     if(t==='gen')renderGen();
   }
@@ -125,6 +126,43 @@
       if(r3.error){usrMsg(r3.error,'err');return;}
       openId=null;await loadUsers();usrMsg('✔ تم الحذف.','ok');
     }
+  });
+
+  // ---------- دليل أسماء الطرق (رقم الطريق -> الاسم) ----------
+  function parseRoads(aoa){
+    var rows=(aoa||[]).filter(function(r){return r&&r.some(function(c){return String(c).trim()!=='';});});
+    if(!rows.length)return [];
+    var nc=0,mc=1,h=rows[0].map(function(c){return String(c);});
+    var hi=h.findIndex(function(c){return /رقم|number|no\b/i.test(c);}),hn=h.findIndex(function(c){return /اسم|name/i.test(c);});
+    var hasHdr=hi>=0&&hn>=0&&hi!==hn;
+    if(hasHdr){nc=hi;mc=hn;rows=rows.slice(1);}
+    var out={};
+    rows.forEach(function(r){var n=String(r[nc]==null?'':r[nc]).trim(),m=String(r[mc]==null?'':r[mc]).trim();
+      if(n&&m)out[B.nz(n)]={road_number:B.nz(n).replace(/\.0$/,''),road_name:m};});
+    return Object.keys(out).map(function(k){return out[k];});
+  }
+  function roadsMsg(m,c){var el=$('roadsMsg');if(!el)return;el.hidden=!m;el.className='fb '+(c||'info');el.textContent=m||'';}
+  function renderRoads(){
+    var box=$('roadsBox');if(!B.user()||!B.isAdmin()){box.hidden=true;return;}
+    box.hidden=false;
+    box.innerHTML='<label class="l">أسماء الطرق (للمهندس والمدير)</label>'+
+      '<div class="fb info">ملف Excel أو CSV بعمودين: رقم الطريق ثم اسم الطريق. الرقم الواحد له اسم واحد، وإعادة الرفع تحدّث الأسماء الموجودة. عدد الأسماء الحالي: <b id="roadsCnt">'+B.roadNamesCount()+'</b></div>'+
+      '<input type="file" id="roadsFile" accept=".xlsx,.xls,.csv" hidden>'+
+      '<button type="button" class="btn lt full" id="roadsPick">رفع ملف أسماء الطرق</button><div class="fb info" id="roadsMsg" hidden></div>';
+  }
+  $('roadsBox').addEventListener('click',function(e){if(e.target.id==='roadsPick')$('roadsFile').click();});
+  $('roadsBox').addEventListener('change',async function(e){
+    if(e.target.id!=='roadsFile')return;
+    var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+    if(!window.XLSX){roadsMsg('مكتبة قراءة Excel لم تُحمَّل. تأكد من الاتصال بالإنترنت وحدّث الصفحة.','err');return;}
+    try{
+      var wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      var items=parseRoads(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}));
+      if(!items.length){roadsMsg('لم أجد صفوفاً فيها رقم الطريق واسمه. تأكد من وجود عمودين.','err');return;}
+      var r=await B.sb().from('km_road_names').upsert(items,{onConflict:'road_number'});
+      if(r.error){roadsMsg('تعذّر الحفظ: '+r.error.message+' (هل شغّلت km_roads.sql؟)','err');return;}
+      await B.reloadRoadNames();renderRoads();roadsMsg('✔ تم حفظ '+items.length+' اسم طريق.','ok');
+    }catch(err){roadsMsg('تعذّرت قراءة الملف: '+err.message,'err');}
   });
 
   // ---------- إعدادات عامة: مدة الخروج التلقائي ----------

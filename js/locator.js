@@ -6,7 +6,16 @@
   var SUPABASE_URL='https://eletgcauejnzrnaammqx.supabase.co',SUPABASE_KEY='sb_publishable_q1-HefW5i9C3djOpABF2UA_YVLloz-a';
   var sb=null;try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
   function strip(s){return String(s).replace(/‎/g,'');}
-  window.KMBridge={parse:function(t){return parseCoord(t);},
+  var ROADS={};
+  function nz(v){return String(v==null?'':v).replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/[\s\u200e\u200f]/g,'').toLowerCase();}
+  function dirName(road){return ROADS[nz(road)]||'';}
+  function loadRoadNames(){
+    if(!sb)return Promise.resolve();
+    return sb.from('km_road_names').select('road_number,road_name').then(function(r){
+      if(r.error)return;ROADS={};(r.data||[]).forEach(function(x){ROADS[nz(x.road_number)]=x.road_name;});
+    });
+  }
+  window.KMBridge={dirName:dirName,nz:nz,reloadRoadNames:loadRoadNames,roadNamesCount:function(){return Object.keys(ROADS).length;},parse:function(t){return parseCoord(t);},
     roadName:function(lat,lon){var best=null,bd=1e9,k=Math.cos(lat*Math.PI/180);
       S.lines.forEach(function(l){if(!l.n)return;for(var i=0;i<l.p.length-1;i++){
         var ax=(l.p[i][1]-lon)*k,ay=l.p[i][0]-lat,bx=(l.p[i+1][1]-lon)*k,by=l.p[i+1][0]-lat,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0,
@@ -17,7 +26,7 @@
     hasData:function(){return S.rows.length>0;},
     locate:function(lat,lon){
       if(!S.rows.length)return null;var x=locateByCoord(S.groups,lat,lon)[0];if(!x)return null;
-      return {road:x.g.road,name:x.a.name||x.b.name||'',dir:x.g.dir,K:x.K,km:fmtChain(x.K).main.replace(/\u200e/g,''),dist:x.dist};
+      return {road:x.g.road,dirName:dirName(x.g.road),name:x.a.name||x.b.name||'',dir:x.g.dir,K:x.K,km:fmtChain(x.K).main.replace(/\u200e/g,''),dist:x.dist};
     }
   };
 
@@ -630,7 +639,7 @@
     if(!x){m.className='msg err';m.textContent='لا توجد علامات كافية لحساب الموقع.';return;}
     if(sw){m.textContent='عكست الترتيب تلقائياً (الطول قبل العرض).';}
     var warn=[];if(x.dist>2000)warn.push('أنت تبعد '+(x.dist/1000).toFixed(1)+' كم عن أقرب طريق. تأكد من الإحداثيات.');
-    var nm=x.a.name||x.b.name||'';
+    var nm=dirName(x.g.road)||x.a.name||x.b.name||'';
     show({road:x.g.road,name:nm,dir:x.g.dir,K:x.K,a:x.a,b:x.b,gap:x.gap,lat:lat,lon:lon,dist:x.dist,warn:warn});
   }
   function locateCoord(){
@@ -667,12 +676,12 @@
     var sgn=parseInt($('side').value,10),r=locateByMarker(g,pk.v,sgn*off);
     if(r.error){m.className='msg err';m.textContent=r.error;$('result').hidden=true;return;}
     var side=sgn>0?'بعد':'قبل',ref=off>0?'المرجع: '+side+' العلامة '+fmtChain(pk.v).main.replace(/‎/g,'')+' بمسافة '+off+' م':'';
-    show({road:g.road,name:r.a.name||r.b.name||'',dir:g.dir,K:r.K,a:r.a,b:r.b,gap:r.gap,lat:r.lat,lon:r.lon,refLine:ref});
+    show({road:g.road,name:dirName(g.road)||r.a.name||r.b.name||'',dir:g.dir,K:r.K,a:r.a,b:r.b,gap:r.gap,lat:r.lat,lon:r.lon,refLine:ref});
   }
   $('goRoad').addEventListener('click',locateRoad);
   $('mk').addEventListener('keydown',function(e){if(e.key==='Enter')locateRoad();});
   $('off').addEventListener('keydown',function(e){if(e.key==='Enter')locateRoad();});
 
   restore();resize();rebuildAll(false);applyAuth();
-  if(sb){sb.auth.getSession().then(function(r){afterAuth(r&&r.data&&r.data.session);}).catch(function(){loadRemote();});}
+  if(sb){loadRoadNames();sb.auth.getSession().then(function(r){afterAuth(r&&r.data&&r.data.session);}).catch(function(){loadRemote();});}
 })();
