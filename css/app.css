@@ -45,7 +45,7 @@
   .tabs button{flex:1;background:none;color:var(--mute);padding:8px;font-size:.85rem}
   .tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.15)}
   label.l{display:block;font-size:.75rem;font-weight:800;color:#334155;margin-bottom:4px}
-  input[type=text],input[type=number],select,textarea{width:100%;font:inherit;font-size:.92rem;font-weight:700;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#f8fafc;color:var(--ink);outline:none}
+  input:not([type]),input[type=text],input[type=email],input[type=date],input[type=number],select,textarea{box-sizing:border-box;min-width:0;width:100%;font:inherit;font-size:.92rem;font-weight:700;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#f8fafc;color:var(--ink);outline:none}
   input:focus,select:focus,textarea:focus{border-color:var(--em2)}
   input.ltr{direction:ltr;text-align:left}
   .row2{display:flex;gap:8px}
@@ -82,6 +82,7 @@
   .wtab.on{background:var(--dark);color:#fff}
   .wrow2{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
   .wrow2 .grow{flex:1;min-width:110px}
+  .wrow2 input,.wrow2 select{width:100%}
   .wcard{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:#fff}
   .wcard[data-id]{cursor:pointer}
   .wc-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
