@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261203a">
+<link rel="stylesheet" href="css/app.css?v=20261204a">
 </head>
 <body>
 
@@ -18,7 +18,7 @@
       <div><h1>راصد العلامات الكيلومترية</h1><div class="sub">مهندسو السلامة المرورية والطرق - تبوك</div></div>
     </div>
     <button id="openWorks" type="button" class="btn lt sm" hidden>🛠 الأعمال</button>
-    <button id="openRoutes" type="button" class="btn em sm"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg><span id="routesCount">المسارات (0)</span></button>
+    <button id="openRoutes" type="button" class="btn em sm"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg><span id="routesCount">الإعدادات</span></button>
   </div>
 </header>
 
@@ -106,18 +106,28 @@
 
 <div id="routesModal" class="modal" hidden>
   <div class="sheet">
-    <div class="sh-head"><div><h3>المسارات ورفع الملفات</h3><p>Excel (.xlsx .xls .csv) و KMZ / KML</p></div><button id="closeRoutes" type="button" aria-label="إغلاق">&times;</button></div>
+    <div class="sh-head"><div><h3>الإعدادات</h3><p>الحساب · الملفات · المسارات · المستخدمون</p></div><button id="closeRoutes" type="button" aria-label="إغلاق">&times;</button></div>
+    <div id="sTabs" class="wtabs"></div>
     <div class="sh-body">
+      <div id="pane-acc" class="stack" data-pane="acc">
       <div id="lockBox" class="stack">
         <div class="fb info" id="lockInfo">سجّل الدخول لتُحفظ مساراتك في حسابك ويمكنك مشاركتها مع الجميع. بدون دخول تبقى المسارات على جهازك فقط.</div>
         <div id="loginRow" style="display:flex;gap:8px;flex-wrap:wrap">
-          <input type="text" id="loginUser" placeholder="اسم المستخدم" autocomplete="username" autocapitalize="none" style="flex:1;min-width:120px">
+          <input type="text" id="loginUser" placeholder="اسم المستخدم أو الإيميل" autocomplete="username" autocapitalize="none" style="flex:1;min-width:120px">
           <input type="password" id="loginPw" placeholder="كلمة السر" autocomplete="current-password" style="flex:1;min-width:120px">
           <button id="loginBtn" type="button" class="btn em">دخول</button>
         </div>
         <div id="logoutRow" hidden style="display:none;gap:8px;align-items:center"><b id="whoName" style="flex:1"></b><button id="logoutBtn" type="button" class="btn lt sm">خروج</button></div>
         <div class="fb err" id="lockErr" hidden></div>
+        <button id="forgotBtn" type="button" class="btn lt sm" style="align-self:flex-start">نسيت كلمة السر (للمهندسين بالإيميل)</button>
       </div>
+      <div id="myPw" class="stack" hidden>
+        <label class="l">تغيير كلمة سري</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><input type="password" id="newPw" placeholder="كلمة السر الجديدة (8 أحرف فأكثر)" autocomplete="new-password" style="flex:1;min-width:150px"><button id="newPwBtn" type="button" class="btn em sm">حفظ</button></div>
+        <div class="fb info" id="myPwMsg" hidden></div>
+      </div>
+      </div>
+      <div data-pane="files" hidden>
       <div class="drop" id="drop">
         <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv,.kmz,.kml" hidden>
         <button id="upload" type="button" class="btn em full" style="padding:12px">رفع ملف Excel / CSV أو KMZ / KML</button>
@@ -126,10 +136,13 @@
         <button id="tpl" type="button" class="btn lt full">تحميل نموذج Excel جاهز</button>
         <div class="fb info" id="fb" hidden></div>
       </div>
-      <div>
+      </div>
+      <div data-pane="trk" hidden>
         <div class="links"><b style="font-size:.8rem">المسارات:</b><span id="admLinks"><button id="demo" type="button" style="color:var(--em)">بيانات تجريبية</button> &nbsp; <button id="clearAll" type="button">مسح ملفات الجهاز</button></span></div>
         <div id="srcList" class="stack" style="margin-top:8px"></div>
       </div>
+      <div data-pane="usr" hidden><div id="usrBox" class="stack"></div></div>
+      <div data-pane="gen" hidden><div id="genBox" class="stack"></div></div>
     </div>
   </div>
 </div>
@@ -139,9 +152,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="js/core.js?v=20261203a"></script>
-<script src="js/locator.js?v=20261203a"></script>
-<script src="js/works.js?v=20261203a"></script>
-<script src="js/report.js?v=20261203a"></script>
+<script src="js/core.js?v=20261204a"></script>
+<script src="js/locator.js?v=20261204a"></script>
+<script src="js/works.js?v=20261204a"></script>
+<script src="js/report.js?v=20261204a"></script>
+<script src="js/settings.js?v=20261204a"></script>
 </body>
 </html>

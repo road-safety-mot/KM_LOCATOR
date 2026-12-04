@@ -50,9 +50,29 @@
 
   // ---------- فتح/إغلاق ----------
   function showBtn(){var on=!!B.user();$('openWorks').hidden=!on;if(!on)$('worksModal').hidden=true;W.admin=B.isAdmin();}
+  W.names=W.names||{};W.staff=[];W.obsF='';
+  async function loadNames(){
+    W.names={};W.staff=[];var me=B.user(),pf=B.profile();
+    if(me&&pf&&pf.full_name)W.names[me.id]=pf.full_name;
+    if(W.admin){
+      var r=await sb.from('km_staff').select('user_id,role,full_name,team_no').order('team_no');
+      (r.data||[]).forEach(function(x){W.names[x.user_id]=x.full_name||'';if(x.role==='observer')W.staff.push(x);});
+    }
+  }
+  function nameOf(w){return W.names[w.observer]||w.observer_name||'';}
+  function whoOf(w){var n=nameOf(w);return n?esc(n):'فريق '+(w.team||1);}
+  function obsBar(list){
+    if(!W.admin)return '';
+    var cnt={};list.forEach(function(w){cnt[w.observer]=(cnt[w.observer]||0)+1;});
+    var h='<div class="wobs"><button type="button" class="wtab'+(W.obsF?'':' on')+'" data-o="">الكل ('+list.length+')</button>';
+    W.staff.forEach(function(x){var c=cnt[x.user_id]||0;h+='<button type="button" class="wtab'+(W.obsF===x.user_id?' on':'')+'" data-o="'+esc(x.user_id)+'">'+esc(x.full_name||'مراقب')+' ('+(c?c:'لم يرفع')+')</button>';});
+    return h+'</div>';
+  }
+  function obsFilter(list){return W.obsF?list.filter(function(w){return w.observer===W.obsF;}):list;}
   async function open(){
     W.admin=B.isAdmin();$('worksModal').hidden=false;msg('');
     if(!await loadTypes())return;
+    await loadNames();
     await loadSettings();
     W.tab='today';W.ed=null;render();
   }
@@ -72,6 +92,7 @@
     if(W.tab==='types')return renderTypes();
     if(W.tab==='report')return renderReport();
   }
+  $('wBody').addEventListener('click',function(e){var b=e.target.closest('.wobs .wtab');if(!b)return;W.obsF=b.dataset.o||'';render();});
   $('wTabs').addEventListener('click',function(e){var b=e.target.closest('.wtab');if(!b)return;W.tab=b.dataset.t;msg('');render();});
 
   function chip(s){return '<span class="wst '+s+'">'+esc(ST[s]||s)+'</span>';}
@@ -81,13 +102,15 @@
     var body=$('wBody');body.innerHTML='<div class="fb info">جاري التحميل...</div>';
     W.list=await loadWorks(W.date);
     await signed(photoPaths(W.list).slice(0,60));
+    var allW=W.list;W.list=obsFilter(W.list);
     var h='<div class="wrow2"><div class="grow"><label class="l">التاريخ</label><input type="date" id="wDate" class="ltr" value="'+W.date+'"></div><button class="btn em" data-a="new">+ إضافة عمل</button></div>';
-    if(!W.list.length)h+='<div class="fb info">لا توجد أعمال في هذا اليوم.</div>';
+    h+=obsBar(allW);
+    if(!W.list.length)h+='<div class="fb info">لا توجد أعمال'+(W.obsF?' لهذا المراقب':'')+' في هذا اليوم.</div>';
     W.list.forEach(function(w){
       var ph=(w.photos||[]);var th=ph.slice(0,4).map(function(p){var u=W.urls[p.path];return u?'<img src="'+esc(u)+'" alt="">':'<span class="noimg"></span>';}).join('');
       var open=ph.filter(function(p){return p.note&&!p.fixed;}).length;
       h+='<div class="wcard" data-id="'+esc(w.id)+'"><div class="wc-h"><b>'+esc(w.type_name||(W.tmap[w.type_id]||{}).name||'عمل')+'</b>'+chip(w.status)+'</div>'+
-        '<div class="wc-s">'+esc(locText(w))+' · فريق '+(w.team||1)+(W.admin&&w.observer_name?' · '+esc(w.observer_name):'')+'</div>'+
+        '<div class="wc-s">'+esc(locText(w))+' · '+whoOf(w)+'</div>'+
         '<div class="wthumbs">'+th+'<span class="wcount">'+ph.filter(function(p){return p.path;}).length+'/'+ph.length+' صورة</span></div>'+
         (open?'<div class="wnote">⚠ '+open+' ملاحظة على الصور</div>':'')+(w.review_note?'<div class="wnote">'+esc(w.review_note)+'</div>':'')+'</div>';
     });
@@ -103,12 +126,13 @@
     var body=$('wBody');body.innerHTML='<div class="fb info">جاري التحميل...</div>';
     var r=await sb.from('km_works').select('*').order('work_date');
     if(r.error){body.innerHTML='';msg('تعذّر التحميل: '+r.error.message,'err');return;}
-    var all=(r.data||[]).filter(function(w){return w.status==='submitted'||w.status==='needs_fix';}).reverse();
+    var all0=(r.data||[]).filter(function(w){return w.status==='submitted'||w.status==='needs_fix';}).reverse();
+    var all=obsFilter(all0);
     W.rev=all;
-    var h='<div class="fb info">أعمال بانتظار المراجعة أو التعديل ('+all.length+')</div>';
+    var h=obsBar(all0)+'<div class="fb info">أعمال بانتظار المراجعة أو التعديل ('+all.length+')</div>';
     if(!all.length)h+='<div class="fb ok">لا توجد أعمال بانتظار المراجعة.</div>';
     all.forEach(function(w){
-      h+='<div class="wcard" data-id="'+esc(w.id)+'" data-rev="1"><div class="wc-h"><b>'+esc(w.type_name||'عمل')+'</b>'+chip(w.status)+'</div><div class="wc-s">'+esc(fmtD(w.work_date))+' · '+esc(locText(w))+' · فريق '+(w.team||1)+' · '+esc(w.observer_name||'')+'</div></div>';
+      h+='<div class="wcard" data-id="'+esc(w.id)+'" data-rev="1"><div class="wc-h"><b>'+esc(w.type_name||'عمل')+'</b>'+chip(w.status)+'</div><div class="wc-s">'+esc(fmtD(w.work_date))+' · '+esc(locText(w))+' · '+whoOf(w)+'</div></div>';
     });
     body.innerHTML=h;
   }
@@ -158,7 +182,7 @@
 
   // ---------- المحرر ----------
   function newWork(){
-    return {isNew:true,dirty:false,id:uid(),work_date:W.date,type_id:null,type_name:'',team:1,road_name:'',road_number:'',direction:'',km_marker:'',km_value:null,lat:null,lng:null,notes:'',photos:[],status:'draft',review_note:'',observer_name:''};
+    return {isNew:true,dirty:false,id:uid(),work_date:W.date,type_id:null,type_name:'',team:((B.profile()&&B.profile().team_no)||1),road_name:'',road_number:'',direction:'',km_marker:'',km_value:null,lat:null,lng:null,notes:'',photos:[],status:'draft',review_note:'',observer_name:''};
   }
   function activeTypes(){return W.types.filter(function(t){return t.active!==false;});}
   function slotsFor(t){return ((t&&t.slots)||[]).map(function(s){return {id:uid(),label:s.label,path:null,note:'',fixed:false};});}
@@ -177,7 +201,7 @@
       h+='<optgroup label="'+c[1]+'">'+l.map(function(t){return '<option value="'+esc(t.id)+'"'+(t.id===w.type_id?' selected':'')+'>'+esc(t.name)+'</option>';}).join('')+'</optgroup>';
     });
     if(w.type_id&&!types.some(function(t){return t.id===w.type_id;}))h+='<option value="'+esc(w.type_id)+'" selected>'+esc(w.type_name)+'</option>';
-    h+='</select></div><div style="width:90px"><label class="l">الفريق</label><input type="number" min="1" id="eTeam" class="ltr" value="'+(w.team||1)+'"'+dis+'></div></div>';
+    h+='</select></div><div style="width:90px"><label class="l">الفريق</label><input type="number" min="1" id="eTeam" class="ltr" value="'+(w.team||1)+'"'+dis+(W.admin?'':' readonly')+'></div></div>';
     if(actKind(w.type_name||(cur&&cur.name))==='culv'){var ex=w.extra||{};
       var cs=function(id,v){return '<select id="'+id+'"'+dis+'><option value="">—</option><option value="box"'+(v==='box'?' selected':'')+'>صندوقية</option><option value="pipe"'+(v==='pipe'?' selected':'')+'>أنبوبية</option></select>';};
       h+='<div class="wsec"><b>نوع العبارة</b><div class="wrow2"><div class="grow"><label class="l">الاتجاه الرئيسي</label>'+cs('eCM',ex.culv_main)+'</div><div class="grow"><label class="l">الاتجاه العكسي</label>'+cs('eCR',ex.culv_rev)+'</div></div></div>';}
@@ -219,13 +243,7 @@
     var cm=$('eCM');if(cm){w.extra=w.extra||{};w.extra.culv_main=cm.value;w.extra.culv_rev=$('eCR').value;}
     var r=$('eRev');if(r)w.review_note=r.value.trim();
   }
-  $('wBody').addEventListener('input',function(e){
-    if(W.ed&&(e.target.closest('.wsec')||e.target.id==='eNotes'||e.target.id==='eTeam'))W.ed.dirty=true;
-    if(e.target.id==='eRoad' && B.roadMeta){
-      var meta=B.roadMeta(e.target.value.trim(),'');
-      if(meta.name && $('eRName')) $('eRName').value=meta.name;
-    }
-  });
+  $('wBody').addEventListener('input',function(e){if(W.ed&&(e.target.closest('.wsec')||e.target.id==='eNotes'||e.target.id==='eTeam'))W.ed.dirty=true;});
   $('wBody').addEventListener('change',function(e){
     if(e.target.id==='eType'){
       pull();var w=W.ed,t=W.tmap[e.target.value];
@@ -243,15 +261,14 @@
     if(e.target.id==='ePhoto')onPhoto(e.target);
   });
 
-  // GPS / إحداثيات (محدّث لجلب اسم الطريق من القاموس تلقائياً)
+  // GPS / إحداثيات
   function applyLoc(lat,lon){
     var w=W.ed;w.lat=+(+lat).toFixed(6);w.lng=+(+lon).toFixed(6);w.dirty=true;
     var r=B.hasData()?B.locate(lat,lon):null,el=$('eLoc'),rn=B.roadName(lat,lon);
     if(r){
-      var meta=B.roadMeta?B.roadMeta(r.road,rn||r.name):{name:rn||r.name||''};
-      w.road_number=r.road||'';w.road_name=meta.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
+      w.road_number=r.road||'';w.road_name=rn||r.name||'';w.direction=r.dir||'';w.km_marker=r.km;w.km_value=+r.K.toFixed(3);
       $('eRoad').value=w.road_number;$('eRName').value=w.road_name;$('eDir').value=w.direction;$('eKm').value=w.km_marker;
-      el.className='msg ok';el.textContent='العلامة: كم '+r.km+(w.road_name?' · '+w.road_name:'')+(r.dist!=null?' · يبعد '+Math.round(r.dist)+' م عن محور الطريق':'');
+      el.className='msg ok';el.textContent='العلامة: كم '+r.km+(r.dist!=null?' · يبعد '+Math.round(r.dist)+' م عن محور الطريق':'');
     }else{if(rn){w.road_name=rn;$('eRName').value=rn;}el.className='msg err';el.textContent=B.hasData()?'تعذّر حساب العلامة. أدخلها يدوياً.':'لا توجد مسارات علامات محمّلة. اطلب من المشرف مشاركتها أو أدخل العلامة يدوياً.';}
   }
   function gps(){
@@ -382,7 +399,7 @@
   }
   async function saveSettings(){
     var d=Object.assign({},W.settings);[].forEach.call(document.querySelectorAll('.rs'),function(i){d[i.dataset.k]=i.value.trim();});
-    var r=await sb.from('km_report_settings').update({data:d}).eq('id',1).select();
+        var r=await sb.from('km_report_settings').update({data:d}).eq('id',1).select();
     if(r.error||!r.data||!r.data.length){toast('تعذّر حفظ البيانات.','error');return false;}
     W.settings=d;toast('تم الحفظ.','success');return true;
   }
@@ -405,7 +422,8 @@
     b.disabled=false;
   });
 
-  window.KMWorksCtx={W:W,esc:esc,sb:sb,toast:toast,$:$,signed:signed,fmtD:fmtD};
-  window.KMWorks={onAuth:function(){showBtn();},openDirect:function(){open();},_gen:generate,_plan:function(l){return needR('plan')(l);},_state:W};
+
+  window.KMWorksCtx={W:W,nameOf:nameOf,esc:esc,sb:sb,toast:toast,$:$,signed:signed,fmtD:fmtD};
+  window.KMWorks={onAuth:function(){showBtn();},_gen:generate,_plan:function(l){return needR('plan')(l);},_state:W};
   showBtn();
 })();

@@ -132,3 +132,5 @@
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:60;width:92%;max-width:420px;padding:11px 16px;border-radius:16px;color:#fff;font-size:.85rem;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;justify-content:space-between;gap:10px}
   .toast.success{background:var(--em)} .toast.error{background:#dc2626} .toast.warning{background:#d97706} .toast.info{background:var(--dark)}
   .toast button{background:none;color:#fff;padding:0 4px;font-size:1.2rem}
+  .wobs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
+  .wobs .wtab{border:1px solid #cbd5e1;border-radius:999px;padding:5px 10px;font-size:.78rem}

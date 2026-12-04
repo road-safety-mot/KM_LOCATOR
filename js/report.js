@@ -30,12 +30,14 @@
     var t=doc.createElementNS(NS.a,'a:t');t.textContent=text;rr.appendChild(rp);rr.appendChild(t);
     if(end)p.insertBefore(rr,end);else p.appendChild(rr);
   }
+  var TN={};
+  function setName(tc,name){var ts=tc.getElementsByTagName('a:t');if(!ts.length)return;ts[0].textContent=name;for(var i=1;i<ts.length;i++)ts[i].textContent='';}
   function adjustTeams(tbl,sp,n){
     var trs=trsOf(tbl),end=trs.length-(sp.total?1:0),T=Math.floor((end-sp.first)/sp.step);n=Math.max(1,n);
     for(var g=T-1;g>=n;g--)for(var s=0;s<sp.step;s++)tbl.removeChild(trs[sp.first+g*sp.step+s]);
     trs=trsOf(tbl);var keep=Math.min(T,n),block=trs.slice(sp.first+(keep-1)*sp.step,sp.first+keep*sp.step),anchor=sp.total?trs[trs.length-1]:null;
     for(g=T;g<n;g++)block.forEach(function(tr){tbl.insertBefore(tr.cloneNode(true),anchor);});
-    trs=trsOf(tbl);for(g=0;g<n;g++){var tc0=tcsOf(trs[sp.first+g*sp.step])[0];if(tc0)setLabel(tc0,sp.label(g+1));}
+    trs=trsOf(tbl);for(g=0;g<n;g++){var tc0=tcsOf(trs[sp.first+g*sp.step])[0];if(tc0){setLabel(tc0,sp.label(g+1));if(TN[g+1])setName(tc0,TN[g+1]);}}
   }
   function addRows(tbl,k,numCol){
     var trs=trsOf(tbl),last=trs[trs.length-1];
@@ -272,7 +274,7 @@
     function addSlide(seed,xml,extraRels){slides.push({xml:xml,rels:seed.rels.replace('</Relationships>',(extraRels||'')+'</Relationships>')});}
     addSlide(seeds[0],coverSlide(seeds[0].xml,fmtD(W.date),cfg));
     var mi=0;
-    function addMan(key,works,n){if(!seeds[SEED[key]])return;var dd=dayData(key);addSlide(seeds[SEED[key]],fillManual(key,prepare(key,n||1,dd.add||0),prefillFor(key,works||[]),dd));}
+    function addMan(key,works,n){if(!seeds[SEED[key]])return;TN={};(works||[]).forEach(function(w){var t=w.team||1,nm=X.nameOf?X.nameOf(w):'';if(nm&&!TN[t])TN[t]=nm;});var dd=dayData(key);addSlide(seeds[SEED[key]],fillManual(key,prepare(key,n||1,dd.add||0),prefillFor(key,works||[]),dd));}
     ['proc','note','proc2','note2'].forEach(function(k){addMan(k,[],1);});
     P.forEach(function(c){
       addSlide(seeds[1],dividerSlide(seeds[1].xml,c.cat));

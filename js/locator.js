@@ -1,7 +1,7 @@
 /* برنامج العلامات: الخريطة + الملفات والمسارات + الحسابات + البحث */
 (function(){
   var $=function(id){return document.getElementById(id)};
-  var S={sources:[],rows:[],lines:[],groups:{},roads:[],user:null,isAdmin:false};
+  var S={sources:[],rows:[],lines:[],groups:{},roads:[],user:null,isAdmin:false,isOwner:false,role:null,profile:null};
   var KEY='kmloc.v2';
   var SUPABASE_URL='https://eletgcauejnzrnaammqx.supabase.co',SUPABASE_KEY='sb_publishable_q1-HefW5i9C3djOpABF2UA_YVLloz-a';
   var sb=null;try{sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);}catch(e){}
@@ -13,7 +13,7 @@
           px=ax+t*dx,py=ay+t*dy,d=Math.sqrt(px*px+py*py)*111320;if(d<bd){bd=d;best=l.n;}}});
       return bd<=600?best:null;},
 
-    sb:function(){return sb;},user:function(){return S.user;},isAdmin:function(){return S.isAdmin;},
+    sb:function(){return sb;},user:function(){return S.user;},isAdmin:function(){return S.isAdmin;},isOwner:function(){return S.isOwner;},role:function(){return S.role;},profile:function(){return S.profile;},logout:function(){return logout();},
     hasData:function(){return S.rows.length>0;},
     locate:function(lat,lon){
       if(!S.rows.length)return null;var x=locateByCoord(S.groups,lat,lon)[0];if(!x)return null;
@@ -252,19 +252,25 @@
     var on=!!S.user;
     $('loginRow').style.display=on?'none':'flex';
     $('logoutRow').hidden=!on;$('logoutRow').style.display=on?'flex':'none';
-    $('whoName').textContent=on?('مسجّل باسم: '+S.user.name+(S.isAdmin?' (مشرف)':'')):'';
+    $('whoName').textContent=on?('مسجّل باسم: '+S.user.name+({owner:' (المدير)',engineer:' (مهندس)',observer:' (مراقب)'}[S.role]||'')):'';
     $('tgtRow').style.display=on?'flex':'none';$('tgtHint').hidden=on;
     $('lockInfo').textContent=on?'مساراتك تُحفظ في حسابك وتظهر لك من أي جهاز. تقدر تشاركها مع الجميع أو تخفيها.':'سجّل الدخول لتُحفظ مساراتك في حسابك ويمكنك مشاركتها مع الجميع. بدون دخول تبقى المسارات على جهازك فقط.';
     renderSources();
     if(window.KMWorks&&KMWorks.onAuth)KMWorks.onAuth();
+    if(window.KMSettings&&KMSettings.onAuth)KMSettings.onAuth();
   }
   async function afterAuth(session){
     if(session&&session.user){
       var em=session.user.email||'';
-      S.user={id:session.user.id,name:em.split('@')[0]};
+      S.user={id:session.user.id,name:em.split('@')[0],email:em};
       var a=await sb.from('km_admins').select('user_id').eq('user_id',session.user.id).maybeSingle();
-      S.isAdmin=!!(a&&a.data);
-    }else{S.user=null;S.isAdmin=false;}
+      S.isOwner=!!(a&&a.data);S.profile=null;
+      var pr=await sb.from('km_staff').select('role,full_name,team_no').eq('user_id',session.user.id).maybeSingle();
+      if(pr&&pr.data)S.profile=pr.data;
+      S.role=S.isOwner?'owner':(S.profile?S.profile.role:'observer');
+      S.isAdmin=S.isOwner||S.role==='engineer';
+      if(S.profile&&S.profile.full_name)S.user.name=S.profile.full_name;
+    }else{S.user=null;S.isAdmin=false;S.isOwner=false;S.role=null;S.profile=null;}
     applyAuth();
     await loadRemote();
   }
@@ -283,7 +289,7 @@
   async function logout(){
     if(sb)await sb.auth.signOut();
     S.sources=S.sources.filter(function(s){return !s.remote;});
-    S.user=null;S.isAdmin=false;applyAuth();await loadRemote();
+    S.user=null;S.isAdmin=false;S.isOwner=false;S.role=null;S.profile=null;applyAuth();await loadRemote();
   }
   $('loginBtn').addEventListener('click',login);
   $('logoutBtn').addEventListener('click',logout);
@@ -330,7 +336,7 @@
     S.sources.forEach(function(s,si){if(hid.indexOf(s.id)>=0||!s.lines)return;s.lines.forEach(function(l){S.lines.push({n:l.n,p:l.p,src:s.id,col:PALETTE[(si+3)%PALETTE.length]});});});
     S.groups=buildGroups(S.rows);
     S.roads=[];S.rows.forEach(function(r){if(S.roads.indexOf(r.road)<0)S.roads.push(r.road);});
-    $('routesCount').textContent='المسارات ('+S.roads.length+')';
+    $('routesCount').textContent='الإعدادات';
     fillRoads();setMapData();renderSources();
     $('result').hidden=true;
     if(persist!==false)save();
@@ -531,7 +537,7 @@
       box.appendChild(d);
     });
   }
-  $('openRoutes').addEventListener('click',function(){$('routesModal').hidden=false;});
+  $('openRoutes').addEventListener('click',function(){$('routesModal').hidden=false;if(window.KMSettings)KMSettings.opened();});
   $('closeRoutes').addEventListener('click',function(){$('routesModal').hidden=true;});
   $('routesModal').addEventListener('click',function(e){if(e.target===$('routesModal'))$('routesModal').hidden=true;});
 
