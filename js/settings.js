@@ -142,15 +142,61 @@
     return Object.keys(out).map(function(k){return out[k];});
   }
   function roadsMsg(m,c){var el=$('roadsMsg');if(!el)return;el.hidden=!m;el.className='fb '+(c||'info');el.textContent=m||'';}
-  function renderRoads(){
+  var RL_LIST=[],roadQ='';
+  async function renderRoads(keepMsg){
     var box=$('roadsBox');if(!B.user()||!B.isAdmin()){box.hidden=true;return;}
     box.hidden=false;
-    box.innerHTML='<label class="l">أسماء الطرق (للمهندس والمدير)</label>'+
-      '<div class="fb info">ملف Excel أو CSV بعمودين: رقم الطريق ثم اسم الطريق. الرقم الواحد له اسم واحد، وإعادة الرفع تحدّث الأسماء الموجودة. عدد الأسماء الحالي: <b id="roadsCnt">'+B.roadNamesCount()+'</b></div>'+
+    var r=await B.sb().from('km_road_names').select('road_number,road_name');
+    RL_LIST=(r.data||[]).slice().sort(function(a,b){return String(a.road_number).localeCompare(String(b.road_number),undefined,{numeric:true});});
+    var q=roadQ.trim(),shown=q?RL_LIST.filter(function(x){return (x.road_number+' '+x.road_name).indexOf(q)>=0;}):RL_LIST;
+    var h='<label class="l">أسماء الطرق (للمهندس والمدير)</label>'+
+      '<div class="fb info">ملف Excel أو CSV بعمودين: رقم الطريق ثم اسم الطريق. الرقم الواحد له اسم واحد، وإعادة الرفع تحدّث الأسماء الموجودة. المحفوظ الآن: <b id="roadsCnt">'+RL_LIST.length+'</b></div>'+
       '<input type="file" id="roadsFile" accept=".xlsx,.xls,.csv" hidden>'+
-      '<button type="button" class="btn lt full" id="roadsPick">رفع ملف أسماء الطرق</button><div class="fb info" id="roadsMsg" hidden></div>';
+      '<button type="button" class="btn lt full" id="roadsPick">رفع ملف أسماء الطرق</button><div class="fb info" id="roadsMsg" hidden></div>'+
+      '<div class="wcard"><b>إضافة أو تعديل اسم واحد</b><div class="wrow2"><div style="width:90px"><label class="l">الرقم</label><input id="rnNum" class="ltr"></div><div class="grow"><label class="l">الاسم</label><input id="rnName"></div><button type="button" class="btn em sm" data-a="rn-add">حفظ</button></div></div>';
+    if(RL_LIST.length)h+='<input id="rnSearch" placeholder="بحث في الأسماء" value="'+esc(roadQ)+'">';
+    shown.forEach(function(x){
+      h+='<div class="wcard" data-rn="'+esc(x.road_number)+'"><div class="wrow2"><b class="ltr" style="min-width:42px">'+esc(x.road_number)+'</b><div class="grow"><input class="rnEdit" value="'+esc(x.road_name)+'"></div>'+
+        '<button type="button" class="btn lt sm" data-a="rn-save">حفظ</button><button type="button" class="btn lt sm" style="color:var(--red)" data-a="rn-del">حذف</button></div></div>';
+    });
+    if(!shown.length&&RL_LIST.length)h+='<div class="fb info">لا نتائج.</div>';
+    if(RL_LIST.length)h+='<button type="button" class="btn lt full" style="color:var(--red)" data-a="rn-all">حذف كل الأسماء</button>';
+    var prev=$('roadsMsg')&&!$('roadsMsg').hidden?[$('roadsMsg').textContent,$('roadsMsg').className]:null;
+    box.innerHTML=h;
+    if(keepMsg&&prev){var el=$('roadsMsg');el.hidden=false;el.textContent=prev[0];el.className=prev[1];}
+    var sr=$('rnSearch');if(sr&&document.activeElement===document.body&&q){sr.focus();sr.setSelectionRange(q.length,q.length);}
   }
-  $('roadsBox').addEventListener('click',function(e){if(e.target.id==='roadsPick')$('roadsFile').click();});
+  $('roadsBox').addEventListener('input',function(e){if(e.target.id==='rnSearch'){roadQ=e.target.value;clearTimeout(renderRoads.t);renderRoads.t=setTimeout(function(){renderRoads(true);},250);}});
+  $('roadsBox').addEventListener('click',async function(e){
+    if(e.target.id==='roadsPick'){$('roadsFile').click();return;}
+    var b=e.target.closest('button[data-a]');if(!b)return;var a=b.dataset.a,sb2=B.sb(),res;
+    if(a==='rn-add'){
+      var n=B.nz($('rnNum').value).replace(/\.0$/,''),m=$('rnName').value.trim();
+      if(!n||!m){roadsMsg('اكتب رقم الطريق واسمه.','err');return;}
+      res=await sb2.from('km_road_names').upsert([{road_number:n,road_name:m}],{onConflict:'road_number'});
+      if(res.error){roadsMsg('تعذّر الحفظ: '+res.error.message,'err');return;}
+      await B.reloadRoadNames();await renderRoads();roadsMsg('✔ تم الحفظ.','ok');return;
+    }
+    var card=b.closest('[data-rn]'),num=card?card.dataset.rn:'';
+    if(a==='rn-save'){
+      var nm=card.querySelector('.rnEdit').value.trim();if(!nm){roadsMsg('الاسم فارغ. استخدم حذف لإزالته.','err');return;}
+      res=await sb2.from('km_road_names').update({road_name:nm}).eq('road_number',num);
+      if(res.error){roadsMsg('تعذّر الحفظ: '+res.error.message,'err');return;}
+      await B.reloadRoadNames();roadsMsg('✔ تم حفظ اسم الطريق '+num+'.','ok');return;
+    }
+    if(a==='rn-del'){
+      if(!confirm('حذف اسم الطريق '+num+'؟'))return;
+      res=await sb2.from('km_road_names').delete().eq('road_number',num);
+      if(res.error){roadsMsg('تعذّر الحذف: '+res.error.message,'err');return;}
+      await B.reloadRoadNames();await renderRoads();roadsMsg('✔ تم الحذف.','ok');return;
+    }
+    if(a==='rn-all'){
+      if(!confirm('حذف كل أسماء الطرق ('+RL_LIST.length+')؟ يمكنك رفع الملف من جديد بعدها.'))return;
+      res=await sb2.from('km_road_names').delete().neq('road_number','');
+      if(res.error){roadsMsg('تعذّر الحذف: '+res.error.message,'err');return;}
+      await B.reloadRoadNames();await renderRoads();roadsMsg('✔ تم حذف كل الأسماء.','ok');
+    }
+  });
   $('roadsBox').addEventListener('change',async function(e){
     if(e.target.id!=='roadsFile')return;
     var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
@@ -161,7 +207,7 @@
       if(!items.length){roadsMsg('لم أجد صفوفاً فيها رقم الطريق واسمه. تأكد من وجود عمودين.','err');return;}
       var r=await B.sb().from('km_road_names').upsert(items,{onConflict:'road_number'});
       if(r.error){roadsMsg('تعذّر الحفظ: '+r.error.message+' (هل شغّلت km_roads.sql؟)','err');return;}
-      await B.reloadRoadNames();renderRoads();roadsMsg('✔ تم حفظ '+items.length+' اسم طريق.','ok');
+      await B.reloadRoadNames();await renderRoads();roadsMsg('✔ تم حفظ '+items.length+' اسم طريق.','ok');
     }catch(err){roadsMsg('تعذّرت قراءة الملف: '+err.message,'err');}
   });
 
