@@ -132,44 +132,58 @@
   function parseRoads(aoa){
     var rows=(aoa||[]).filter(function(r){return r&&r.some(function(c){return String(c).trim()!=='';});});
     if(!rows.length)return [];
-    var nc=0,mc=1,h=rows[0].map(function(c){return String(c);});
-    var hi=h.findIndex(function(c){return /رقم|number|no\b/i.test(c);}),hn=h.findIndex(function(c){return /اسم|name/i.test(c);});
-    var hasHdr=hi>=0&&hn>=0&&hi!==hn;
-    if(hasHdr){nc=hi;mc=hn;rows=rows.slice(1);}
-    var out={};
-    rows.forEach(function(r){var n=String(r[nc]==null?'':r[nc]).trim(),m=String(r[mc]==null?'':r[mc]).trim();
-      if(n&&m)out[B.nz(n)]={road_number:B.nz(n).replace(/\.0$/,''),road_name:m};});
+    var hd=rows[0].map(function(c){return String(c).replace(/[\s\u200e\u200f]/g,'');});
+    var hi=hd.findIndex(function(c){return c.indexOf('رقمالطريق')>=0;});
+    if(hi<0)hi=hd.findIndex(function(c){return /رقم/.test(c)&&!/عقد/.test(c);});
+    var hn=hd.findIndex(function(c){return c.indexOf('اسمالطريق')>=0;});
+    if(hn<0)hn=hd.findIndex(function(c){return /اسم/.test(c);});
+    var hasHdr=hi>=0&&hn>=0&&hi!==hn,nc=0,mc=1;
+    if(hasHdr){nc=hi;mc=hn;}
+    var body=hasHdr?rows.slice(1):rows,out={};
+    body.forEach(function(r){
+      var n=String(r[nc]==null?'':r[nc]).trim(),m=String(r[mc]==null?'':r[mc]).trim();
+      if(!n||!m)return;
+      var ex={};
+      if(hasHdr)rows[0].forEach(function(h,i){var k=String(h).trim(),v=r[i];if(i===nc||i===mc||!k||v==null||String(v).trim()==='')return;ex[k]=typeof v==='number'?v:String(v).trim();});
+      out[B.nz(n)]={road_number:B.nz(n).replace(/\.0$/,''),road_name:m,extra:ex};
+    });
     return Object.keys(out).map(function(k){return out[k];});
   }
   function roadsMsg(m,c){var el=$('roadsMsg');if(!el)return;el.hidden=!m;el.className='fb '+(c||'info');el.textContent=m||'';}
-  var RL_LIST=[],roadQ='';
+  var RL_LIST=[],roadQ='',roadOpen=false;
   async function renderRoads(keepMsg){
     var box=$('roadsBox');if(!B.user()||!B.isAdmin()){box.hidden=true;return;}
     box.hidden=false;
     var r=await B.sb().from('km_road_names').select('road_number,road_name');
     RL_LIST=(r.data||[]).slice().sort(function(a,b){return String(a.road_number).localeCompare(String(b.road_number),undefined,{numeric:true});});
-    var q=roadQ.trim(),shown=q?RL_LIST.filter(function(x){return (x.road_number+' '+x.road_name).indexOf(q)>=0;}):RL_LIST;
-    var h='<label class="l">أسماء الطرق (للمهندس والمدير)</label>'+
-      '<div class="fb info">ملف Excel أو CSV بعمودين: رقم الطريق ثم اسم الطريق. الرقم الواحد له اسم واحد، وإعادة الرفع تحدّث الأسماء الموجودة. المحفوظ الآن: <b id="roadsCnt">'+RL_LIST.length+'</b></div>'+
-      '<input type="file" id="roadsFile" accept=".xlsx,.xls,.csv" hidden>'+
-      '<button type="button" class="btn lt full" id="roadsPick">رفع ملف أسماء الطرق</button><div class="fb info" id="roadsMsg" hidden></div>'+
-      '<div class="wcard"><b>إضافة أو تعديل اسم واحد</b><div class="wrow2"><div style="width:90px"><label class="l">الرقم</label><input id="rnNum" class="ltr"></div><div class="grow"><label class="l">الاسم</label><input id="rnName"></div><button type="button" class="btn em sm" data-a="rn-add">حفظ</button></div></div>';
-    if(RL_LIST.length)h+='<input id="rnSearch" placeholder="بحث في الأسماء" value="'+esc(roadQ)+'">';
-    shown.forEach(function(x){
-      h+='<div class="wcard" data-rn="'+esc(x.road_number)+'"><div class="wrow2"><b class="ltr" style="min-width:42px">'+esc(x.road_number)+'</b><div class="grow"><input class="rnEdit" value="'+esc(x.road_name)+'"></div>'+
-        '<button type="button" class="btn lt sm" data-a="rn-save">حفظ</button><button type="button" class="btn lt sm" style="color:var(--red)" data-a="rn-del">حذف</button></div></div>';
-    });
-    if(!shown.length&&RL_LIST.length)h+='<div class="fb info">لا نتائج.</div>';
-    if(RL_LIST.length)h+='<button type="button" class="btn lt full" style="color:var(--red)" data-a="rn-all">حذف كل الأسماء</button>';
     var prev=$('roadsMsg')&&!$('roadsMsg').hidden?[$('roadsMsg').textContent,$('roadsMsg').className]:null;
+    var h='<div class="wrow2"><b class="grow">أسماء الطرق ('+RL_LIST.length+')</b>'+
+      '<button type="button" class="btn lt sm" id="roadsPick">رفع ملف</button>'+
+      '<button type="button" class="btn lt sm" data-a="rn-toggle">'+(roadOpen?'إخفاء':'إدارة / إضافة')+'</button></div>'+
+      '<input type="file" id="roadsFile" accept=".xlsx,.xls,.csv" hidden><div class="fb info" id="roadsMsg" hidden></div>';
+    if(roadOpen){
+      var q=roadQ.trim(),shown=q?RL_LIST.filter(function(x){return (x.road_number+' '+x.road_name).indexOf(q)>=0;}):RL_LIST;
+      h+='<div class="fb info" style="font-size:.75rem">الملف: عمودان «رقم الطريق» و«اسم الطريق» على الأقل. بقية الأعمدة (السرعة، النوع، رقم العقد...) تُحفظ مخفية.</div>'+
+        '<div class="wrow2"><div style="width:80px"><input id="rnNum" class="ltr" placeholder="الرقم"></div><div class="grow"><input id="rnName" placeholder="اسم الطريق"></div><button type="button" class="btn em sm" data-a="rn-add">إضافة</button></div>';
+      if(RL_LIST.length>6)h+='<input id="rnSearch" placeholder="بحث" value="'+esc(roadQ)+'">';
+      h+='<div style="max-height:260px;overflow:auto" class="stack">';
+      shown.forEach(function(x){
+        h+='<div class="wrow2" data-rn="'+esc(x.road_number)+'"><b class="ltr" style="min-width:36px">'+esc(x.road_number)+'</b><div class="grow"><input class="rnEdit" value="'+esc(x.road_name)+'"></div>'+
+          '<button type="button" class="btn lt sm" data-a="rn-save">حفظ</button><button type="button" class="btn lt sm" style="color:var(--red)" data-a="rn-del">حذف</button></div>';
+      });
+      if(!shown.length)h+='<div class="fb info">'+(RL_LIST.length?'لا نتائج.':'لا توجد أسماء بعد.')+'</div>';
+      h+='</div>';
+      if(RL_LIST.length)h+='<button type="button" class="btn lt sm" style="color:var(--red);align-self:flex-start" data-a="rn-all">حذف كل الأسماء</button>';
+    }
     box.innerHTML=h;
     if(keepMsg&&prev){var el=$('roadsMsg');el.hidden=false;el.textContent=prev[0];el.className=prev[1];}
-    var sr=$('rnSearch');if(sr&&document.activeElement===document.body&&q){sr.focus();sr.setSelectionRange(q.length,q.length);}
+    var sr=$('rnSearch');if(sr&&roadQ){sr.focus();sr.setSelectionRange(roadQ.length,roadQ.length);}
   }
   $('roadsBox').addEventListener('input',function(e){if(e.target.id==='rnSearch'){roadQ=e.target.value;clearTimeout(renderRoads.t);renderRoads.t=setTimeout(function(){renderRoads(true);},250);}});
   $('roadsBox').addEventListener('click',async function(e){
     if(e.target.id==='roadsPick'){$('roadsFile').click();return;}
     var b=e.target.closest('button[data-a]');if(!b)return;var a=b.dataset.a,sb2=B.sb(),res;
+    if(a==='rn-toggle'){roadOpen=!roadOpen;await renderRoads();return;}
     if(a==='rn-add'){
       var n=B.nz($('rnNum').value).replace(/\.0$/,''),m=$('rnName').value.trim();
       if(!n||!m){roadsMsg('اكتب رقم الطريق واسمه.','err');return;}
@@ -205,9 +219,13 @@
       var wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
       var items=parseRoads(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}));
       if(!items.length){roadsMsg('لم أجد صفوفاً فيها رقم الطريق واسمه. تأكد من وجود عمودين.','err');return;}
-      var r=await B.sb().from('km_road_names').upsert(items,{onConflict:'road_number'});
+      var note='',r=await B.sb().from('km_road_names').upsert(items,{onConflict:'road_number'});
+      if(r.error&&/extra/i.test(r.error.message||'')){
+        r=await B.sb().from('km_road_names').upsert(items.map(function(x){return {road_number:x.road_number,road_name:x.road_name};}),{onConflict:'road_number'});
+        note=' (الأعمدة الإضافية لم تُحفظ: شغّل km_roads_v2.sql ثم أعد الرفع)';
+      }
       if(r.error){roadsMsg('تعذّر الحفظ: '+r.error.message+' (هل شغّلت km_roads.sql؟)','err');return;}
-      await B.reloadRoadNames();await renderRoads();roadsMsg('✔ تم حفظ '+items.length+' اسم طريق.','ok');
+      await B.reloadRoadNames();await renderRoads();roadsMsg('✔ تم حفظ '+items.length+' اسم طريق.'+note,note?'info':'ok');
     }catch(err){roadsMsg('تعذّرت قراءة الملف: '+err.message,'err');}
   });
 
