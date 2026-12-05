@@ -3,7 +3,7 @@
   var $=function(id){return document.getElementById(id)};
   var SUPABASE_URL='https://eletgcauejnzrnaammqx.supabase.co',SUPABASE_KEY='sb_publishable_q1-HefW5i9C3djOpABF2UA_YVLloz-a';
   var KEY='kmloc.v2',HKEY='kmloc.hidden',COLS='id,name,shared,payload,created_at';
-  var sbc=null,NOTES=[],noteLayer=null,notesOn=true,noteMk={},curNote=null;
+  var sbc=null,NOTES=[],noteLayer=null,noteMk={},curNote=null;
   var S={sources:[],rows:[],lines:[],groups:{},gbox:{},names:{},zones:[]};
   function nz(v){return String(v==null?'':v).replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/[\s‎‏]/g,'').toLowerCase();}
 
@@ -54,7 +54,7 @@
       var r=await sbc.from('km_notes').select('cm_no,road,dir,svc,class_code,class_desc,start_date,end_date,lat,lon,status').eq('status','open');
       if(!r.error)NOTES=(r.data||[]).filter(function(n){return isFinite(n.lat)&&isFinite(n.lon);});
     }catch(e){}
-    $('nbtn').textContent='الملاحظات ('+NOTES.length+')';
+    updNoteCnt();
     if(!NOTES.length){var u=null;try{var g=await sbc.auth.getSession();u=g&&g.data&&g.data.session;}catch(e){}if(!u)setTimeout(function(){msg('سجّل دخولك من الصفحة الرئيسية لتظهر لك ملاحظاتك.');},0);}
   }
   function today(){return new Date().toISOString().slice(0,10);}
@@ -63,7 +63,7 @@
     if(!map)return;
     if(noteLayer)map.removeLayer(noteLayer);
     noteMk={};noteLayer=L.layerGroup();
-    if(!notesOn)return;
+    if(!sel.nt)return;
     noteLayer.addTo(map);
     NOTES.forEach(function(n){
       var m=L.circleMarker([n.lat,n.lon],{radius:8,color:'#fff',weight:2,fillColor:overdue(n)?'#dc2626':'#f97316',fillOpacity:1});
@@ -76,13 +76,11 @@
     curNote=n;
     var d=last?dist2(last,{lat:n.lat,lon:n.lon}):null,od=overdue(n);
     var c=$('ncard');
-    c.innerHTML='<div class="h"><b></b><button class="x" type="button" data-a="x">✕</button></div><div class="cls"></div><div class="ds"></div><div class="g"></div><div class="bt"><button class="ok" type="button" data-a="ok">✔ تمت المعالجة</button><a class="go" target="_blank" rel="noopener">🧭 اتجاهات</a></div>';
+    c.innerHTML='<div class="lb">رقم الصيانة التصحيحية</div><div class="h"><b></b><button class="x" type="button" data-a="x">✕</button></div><div class="g"></div><div class="bt"><button class="ok" type="button" data-a="ok">✔ تمت المعالجة</button><a class="go" target="_blank" rel="noopener">🧭 اتجاهات</a></div>';
     c.querySelector('b').textContent=n.cm_no;
-    c.querySelector('.cls').textContent=(n.class_code||'');
-    c.querySelector('.ds').textContent=n.class_desc||'';
-    var rows=[['الطريق',(n.road||'—')+(n.dir?' · '+n.dir:'')],['مستوى الخدمة',n.svc||'—'],['المسافة',d==null?'—':fmtD(d)],['البداية',n.start_date||'—'],['النهاية',(n.end_date||'—')+(od?' (متأخرة)':'')]];
+    var rows=[['رقم الطريق',n.road||'—'],['الاتجاه',n.dir||'—'],['مستوى الخدمة',n.svc||'—'],['تصنيف الصيانة',n.class_code||'—'],['وصف العمل',n.class_desc||'—'],['المسافة عنك',d==null?'—':fmtD(d)],['تاريخ البداية',n.start_date||'—'],['تاريخ النهاية',(n.end_date||'—')+(od?' (متأخرة)':'')]];
     var g=c.querySelector('.g');
-    rows.forEach(function(r,i){var a=document.createElement('span'),b=document.createElement('span');a.textContent=r[0];b.textContent=r[1];if(r[0]==='النهاية'&&od)b.className='od';g.appendChild(a);g.appendChild(b);});
+    rows.forEach(function(r){var a=document.createElement('span'),b=document.createElement('span');a.textContent=r[0];b.textContent=r[1];if(r[0]==='تاريخ النهاية'&&od)b.className='od';g.appendChild(a);g.appendChild(b);});
     c.querySelector('.go').href='https://www.google.com/maps/dir/?api=1&destination='+n.lat+','+n.lon+'&travelmode=driving';
     c.hidden=false;
   }
@@ -95,12 +93,12 @@
       b.disabled=false;
       if(r.error||!r.data||!r.data.length){msg('تعذّر تسجيل المعالجة. تأكد من تسجيل الدخول والاتصال.');return;}
       NOTES=NOTES.filter(function(x){return x.cm_no!==n.cm_no;});
-      $('nbtn').textContent='الملاحظات ('+NOTES.length+')';
+      updNoteCnt();
       $('ncard').hidden=true;curNote=null;drawNotes();
       notify('✔ تمت معالجة الملاحظة '+n.cm_no,false);
     }
   });
-  $('nbtn').addEventListener('click',function(){notesOn=!notesOn;$('nbtn').classList.toggle('on',notesOn);if(!notesOn){$('ncard').hidden=true;curNote=null;}drawNotes();});
+  function updNoteCnt(){var b=document.querySelector('#dispMenu [data-d=nt]');if(b)b.textContent='الملاحظات ('+NOTES.length+')';}
   function nearestNote(p){
     var best=null,bd=1e12;
     NOTES.forEach(function(n){var d=dist2(p,{lat:n.lat,lon:n.lon});if(d<bd){bd=d;best=n;}});
@@ -184,9 +182,9 @@
       :[L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'© OpenStreetMap © CARTO'})];
     tile.forEach(function(t){t.addTo(map);if(t.bringToBack)t.bringToBack();});
   }
-  var disp='both';try{var sd=localStorage.getItem('kmtrack.disp');if(sd==='mk'||sd==='zn'||sd==='both')disp=sd;}catch(e){}
-  function showMk(){return disp==='mk'||disp==='both';}
-  function showZn(){return disp==='zn'||disp==='both';}
+  var sel={mk:true,zn:true,nt:true};try{var sv=JSON.parse(localStorage.getItem('kmtrack.sel')||'null');if(sv)sel={mk:!!sv.mk,zn:!!sv.zn,nt:!!sv.nt};}catch(e){}
+  function showMk(){return sel.mk;}
+  function showZn(){return sel.zn;}
   function drawLines(){
     if(linesLayer)map.removeLayer(linesLayer);
     linesLayer=L.layerGroup().addTo(map);
@@ -214,12 +212,17 @@
       m.addTo(markerLayer);
     });
   }
-  function setDisp(d){
-    disp=d;try{localStorage.setItem('kmtrack.disp',d);}catch(e){}
-    [].forEach.call(document.querySelectorAll('#disp button'),function(b){b.classList.toggle('on',b.dataset.d===d);});
-    if(map){drawLines();drawMarkers();}
+  function paintSel(){[].forEach.call(document.querySelectorAll('#dispMenu button'),function(b){var d=b.dataset.d;b.classList.toggle('on',d==='none'?(!sel.mk&&!sel.zn&&!sel.nt):!!sel[d]);});}
+  function setSel(d){
+    if(d==='none'){sel={mk:false,zn:false,nt:false};}else sel[d]=!sel[d];
+    try{localStorage.setItem('kmtrack.sel',JSON.stringify(sel));}catch(e){}
+    paintSel();
+    if(!sel.nt){$('ncard').hidden=true;curNote=null;}
+    if(map){drawLines();drawMarkers();drawNotes();}
   }
-  $('disp').addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(b)setDisp(b.dataset.d);});
+  $('dispBtn').addEventListener('click',function(){$('dispMenu').hidden=!$('dispMenu').hidden;});
+  $('disp').addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(b)setSel(b.dataset.d);});
+  document.addEventListener('click',function(e){if(!e.target.closest('#disp'))$('dispMenu').hidden=true;});
   function initMap(){
     map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([28.39,36.57],12);
     L.control.zoom({position:'topleft'}).addTo(map);
@@ -244,7 +247,7 @@
   function calcSnaps(){snaps=[64,Math.round(vh()*0.30),Math.round(vh()*0.78)];}
   function applySheet(h,final){
     sheet.style.height=h+'px';
-    if(final){$('map').style.bottom=h+'px';$('edge').style.bottom=h+'px';$('mbtns').style.bottom=(h+12)+'px';$('ncard').style.bottom=(h+12)+'px';if(map)setTimeout(function(){map.invalidateSize();},200);}
+    if(final){$('map').style.bottom=h+'px';$('edge').style.bottom=h+'px';$('ncard').style.bottom=(h+12)+'px';if(map)setTimeout(function(){map.invalidateSize();},200);}
   }
   var drag=null,moved=false;
   grip.addEventListener('pointerdown',function(e){moved=false;drag={y:e.clientY,h:sheet.offsetHeight};grip.setPointerCapture(e.pointerId);sheet.classList.add('drag');});
@@ -336,7 +339,7 @@
   window.addEventListener('pagehide',function(){stop();});
 
   // ---------------- التشغيل ----------------
-  [].forEach.call(document.querySelectorAll('#disp button'),function(b){b.classList.toggle('on',b.dataset.d===disp);});
+  paintSel();updNoteCnt();
   $('mode').value=mode;$('rMode').textContent=MODES[mode].label;
   calcSnaps();applySheet(snaps[1],true);
   loadData().then(function(){
