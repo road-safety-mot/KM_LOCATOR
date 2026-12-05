@@ -81,10 +81,12 @@
     try{if(navigator.vibrate)navigator.vibrate(out?[120,80,120]:200);}catch(e){}
     clearTimeout(alertTimer);alertTimer=setTimeout(function(){el.hidden=true;},7000);
   }
+  var nearest='';
   function checkZones(lat,lon){
-    var names=[];
+    var names=[],nd=1e12;nearest='';
     S.zones.forEach(function(z){
       var d=zoneDist(z,lat,lon),was=z.inside,now=was?d<=500:d<=300;
+      if(d<nd){nd=d;nearest=z.name;}
       if(now&&!was)notify('تم دخول نطاق: '+z.name,false);
       if(!now&&was)notify('تم الخروج من نطاق: '+z.name,true);
       z.inside=now;if(now)names.push(z.name);
@@ -180,7 +182,7 @@
   function calcSnaps(){snaps=[64,Math.round(vh()*0.30),Math.round(vh()*0.78)];}
   function applySheet(h,final){
     sheet.style.height=h+'px';
-    if(final){$('map').style.bottom=h+'px';if(map)setTimeout(function(){map.invalidateSize();},200);}
+    if(final){$('map').style.bottom=h+'px';$('edge').style.bottom=h+'px';if(map)setTimeout(function(){map.invalidateSize();},200);}
   }
   var drag=null,moved=false;
   grip.addEventListener('pointerdown',function(e){moved=false;drag={y:e.clientY,h:sheet.offsetHeight};grip.setPointerCapture(e.pointerId);sheet.classList.add('drag');});
@@ -238,6 +240,8 @@
     $('rSpd').textContent=p.spd!=null&&!isNaN(p.spd)?Math.round(p.spd*3.6)+' كم/س':'—';
     $('rMode').textContent=MODES[mode].label;
     var outside=S.zones.length>0&&!zn.length;
+    $('edge').hidden=!outside;
+    if(outside)$('edgeTxt').textContent='خارج نطاق '+(/^\s*عقد/.test(nearest)?nearest:'عقد '+nearest);
     if(outside){['rRoad','rKm','rDir','rDist'].forEach(function(id){$(id).textContent='—';});$('rName').textContent='';$('rWarn').hidden=true;return;}   // خارج النطاق: لا تحديث للعلامات
     var info=S.rows.length?locate(p.lat,p.lon,hd):null,w=[];
     if(info){
