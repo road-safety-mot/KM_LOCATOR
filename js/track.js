@@ -111,7 +111,7 @@
   }
 
   // ---------------- الخريطة ----------------
-  var map,tile,layerSat=false,follow=true,userDot,userAcc,markerLayer,linesLayer;
+  var map,tile,layerSat=true,follow=true,userDot,userAcc,markerLayer,linesLayer;
   function tileLayers(){
     if(tile){tile.forEach(function(t){map.removeLayer(t);});}
     tile=layerSat
@@ -171,6 +171,7 @@
   function setFollow(on){follow=on;$('fol').classList.toggle('on',on);}
   $('fol').addEventListener('click',function(){setFollow(!follow);if(follow&&last)centerOn(last.lat,last.lon);});
   $('lay').addEventListener('click',function(){layerSat=!layerSat;$('lay').textContent=layerSat?'خريطة':'قمر صناعي';tileLayers();});
+  $('lay').textContent=layerSat?'خريطة':'قمر صناعي';
   function centerOn(lat,lon){if(!map)return;var z=Math.max(map.getZoom(),16);map.setView([lat,lon],z,{animate:false});}
 
   // ---------------- اللوحة القابلة للسحب ----------------
