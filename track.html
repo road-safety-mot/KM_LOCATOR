@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>تتبع الموقع الحالي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="css/track.css?v=20261205a">
+</head>
+<body>
+<div id="top">
+  <a href="index.html">→ رجوع</a>
+  <h1>تتبع الموقع الحالي</h1>
+  <button id="lay" type="button">قمر صناعي</button>
+  <button id="fol" type="button" class="on">تمركز</button>
+</div>
+<div id="map"></div>
+<div id="alert" hidden></div>
+<div id="sheet">
+  <div id="grip"><i></i></div>
+  <div id="bar">
+    <button id="go" type="button">ابدأ التتبع</button>
+    <select id="mode" aria-label="دقة القراءة">
+      <option value="precise">دقيق جداً</option>
+      <option value="balanced">متوازن</option>
+      <option value="saver">موفّر للبطارية</option>
+    </select>
+  </div>
+  <div id="read">
+    <div class="big"><div><div class="k">رقم الطريق</div><div class="rd" id="rRoad">—</div><div class="rn" id="rName"></div></div>
+      <div style="text-align:left"><div class="k">العلامة الكيلومترية</div><div class="v" id="rKm">—</div></div></div>
+    <div class="grid">
+      <span>الاتجاه</span><span id="rDir">—</span>
+      <span>البعد عن الطريق</span><span id="rDist">—</span>
+      <span>النطاق</span><span id="rZone">—</span>
+      <span>دقة GPS</span><span id="rAcc">—</span>
+      <span>السرعة</span><span id="rSpd">—</span>
+      <span>الوضع</span><span id="rMode">—</span>
+    </div>
+    <div class="warn" id="rWarn" hidden></div>
+    <div class="warn" id="rMsg" style="background:#eff6ff;color:#1e40af" hidden></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="js/core.js?v=20261204c"></script>
+<script src="js/track.js?v=20261205a"></script>
+</body>
+</html>
