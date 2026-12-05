@@ -17,7 +17,7 @@
     if(r.error)return;
     ROADS={};RINFO={};(r.data||[]).forEach(function(x){var k=nz(x.road_number);ROADS[k]=x.road_name;RINFO[k]=x.extra||{};});
   }
-  window.KMBridge={roadInfo:function(road){return RINFO[nz(road)]||{};},dirName:dirName,nz:nz,reloadRoadNames:loadRoadNames,roadNamesCount:function(){return Object.keys(ROADS).length;},parse:function(t){return parseCoord(t);},
+  window.KMBridge={locateRoad:function(lat,lon,road){var k=nz(road),sub={},n=0;Object.keys(S.groups).forEach(function(id){if(nz(S.groups[id].road)===k){sub[id]=S.groups[id];n++;}});if(!n)return null;var r=locateByCoord(sub,lat,lon);return r.length?{K:r[0].K,dist:r[0].dist,dir:r[0].g.dir}:null;},hasMarkers:function(){return S.rows.length>0;},roadInfo:function(road){return RINFO[nz(road)]||{};},dirName:dirName,nz:nz,reloadRoadNames:loadRoadNames,roadNamesCount:function(){return Object.keys(ROADS).length;},parse:function(t){return parseCoord(t);},
     roadName:function(lat,lon){var best=null,bd=1e9,k=Math.cos(lat*Math.PI/180);
       S.lines.forEach(function(l){if(!l.n)return;for(var i=0;i<l.p.length-1;i++){
         var ax=(l.p[i][1]-lon)*k,ay=l.p[i][0]-lat,bx=(l.p[i+1][1]-lon)*k,by=l.p[i+1][0]-lat,dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L)):0,

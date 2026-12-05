@@ -6,18 +6,19 @@
 <title>تتبع الموقع الحالي</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/track.css?v=20261205e">
+<link rel="stylesheet" href="css/track.css?v=20261205f">
 </head>
 <body>
 <div id="top">
   <a href="index.html">→ رجوع</a>
   <h1>تتبع الموقع الحالي</h1>
   <button id="lay" type="button">قمر صناعي</button>
-  <button id="fol" type="button" class="on">تمركز</button>
 </div>
 <div id="map"></div>
 <div id="disp"><button type="button" data-d="mk">العلامات</button><button type="button" data-d="zn">النطاق</button><button type="button" data-d="both">الاثنان</button></div>
 <div id="edge" hidden><span id="edgeTxt"></span></div>
+<div id="mbtns"><button id="fol" type="button" class="on">تمركز</button><button id="nbtn" type="button" class="on">الملاحظات</button></div>
+<div id="ncard" hidden></div>
 <div id="alert" hidden></div>
 <div id="sheet">
   <div id="grip"><i></i></div>
@@ -38,6 +39,7 @@
       <span>النطاق</span><span id="rZone" class="zv">—</span>
       <span>دقة GPS</span><span id="rAcc">—</span>
       <span>السرعة</span><span id="rSpd">—</span>
+      <span>أقرب ملاحظة</span><span id="rNote">—</span>
       <span>الوضع</span><span id="rMode">—</span>
     </div>
     <div class="warn" id="rWarn" hidden></div>
@@ -47,6 +49,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="js/core.js?v=20261204c"></script>
-<script src="js/track.js?v=20261205f"></script>
+<script src="js/track.js?v=20261205h"></script>
 </body>
 </html>

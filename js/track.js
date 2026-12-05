@@ -3,6 +3,7 @@
   var $=function(id){return document.getElementById(id)};
   var SUPABASE_URL='https://eletgcauejnzrnaammqx.supabase.co',SUPABASE_KEY='sb_publishable_q1-HefW5i9C3djOpABF2UA_YVLloz-a';
   var KEY='kmloc.v2',HKEY='kmloc.hidden',COLS='id,name,shared,payload,created_at';
+  var sbc=null,NOTES=[],noteLayer=null,notesOn=true,noteMk={},curNote=null;
   var S={sources:[],rows:[],lines:[],groups:{},gbox:{},names:{},zones:[]};
   function nz(v){return String(v==null?'':v).replace(/[٠-٩]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/[\s‎‏]/g,'').toLowerCase();}
 
@@ -22,7 +23,7 @@
     var remote=[];
     if(window.supabase){
       try{
-        var sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+        var sb=sbc=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
         var r=await sb.from('km_tracks').select(COLS).order('created_at');
         if(!r.error)remote=(r.data||[]).map(fromRow);
         var n=await sb.from('km_road_names').select('road_number,road_name');
@@ -43,6 +44,67 @@
       S.gbox[k]=b;
     });
     buildZones();
+    await loadNotes();
+  }
+
+  // ---------------- ملاحظات الصيانة ----------------
+  async function loadNotes(){
+    if(!sbc)return;
+    try{
+      var r=await sbc.from('km_notes').select('cm_no,road,dir,svc,class_code,class_desc,start_date,end_date,lat,lon,status').eq('status','open');
+      if(!r.error)NOTES=(r.data||[]).filter(function(n){return isFinite(n.lat)&&isFinite(n.lon);});
+    }catch(e){}
+    $('nbtn').textContent='الملاحظات ('+NOTES.length+')';
+    if(!NOTES.length){var u=null;try{var g=await sbc.auth.getSession();u=g&&g.data&&g.data.session;}catch(e){}if(!u)setTimeout(function(){msg('سجّل دخولك من الصفحة الرئيسية لتظهر لك ملاحظاتك.');},0);}
+  }
+  function today(){return new Date().toISOString().slice(0,10);}
+  function overdue(n){return n.end_date&&n.end_date<today();}
+  function drawNotes(){
+    if(!map)return;
+    if(noteLayer)map.removeLayer(noteLayer);
+    noteMk={};noteLayer=L.layerGroup();
+    if(!notesOn)return;
+    noteLayer.addTo(map);
+    NOTES.forEach(function(n){
+      var m=L.circleMarker([n.lat,n.lon],{radius:8,color:'#fff',weight:2,fillColor:overdue(n)?'#dc2626':'#f97316',fillOpacity:1});
+      m.on('click',function(){openCard(n);});
+      m.addTo(noteLayer);noteMk[n.cm_no]=m;
+    });
+  }
+  function fmtD(m){return m<1000?Math.round(m)+' م':(m/1000).toFixed(1)+' كم';}
+  function openCard(n){
+    curNote=n;
+    var d=last?dist2(last,{lat:n.lat,lon:n.lon}):null,od=overdue(n);
+    var c=$('ncard');
+    c.innerHTML='<div class="h"><b></b><button class="x" type="button" data-a="x">✕</button></div><div class="cls"></div><div class="ds"></div><div class="g"></div><div class="bt"><button class="ok" type="button" data-a="ok">✔ تمت المعالجة</button><a class="go" target="_blank" rel="noopener">🧭 اتجاهات</a></div>';
+    c.querySelector('b').textContent=n.cm_no;
+    c.querySelector('.cls').textContent=(n.class_code||'');
+    c.querySelector('.ds').textContent=n.class_desc||'';
+    var rows=[['الطريق',(n.road||'—')+(n.dir?' · '+n.dir:'')],['مستوى الخدمة',n.svc||'—'],['المسافة',d==null?'—':fmtD(d)],['البداية',n.start_date||'—'],['النهاية',(n.end_date||'—')+(od?' (متأخرة)':'')]];
+    var g=c.querySelector('.g');
+    rows.forEach(function(r,i){var a=document.createElement('span'),b=document.createElement('span');a.textContent=r[0];b.textContent=r[1];if(r[0]==='النهاية'&&od)b.className='od';g.appendChild(a);g.appendChild(b);});
+    c.querySelector('.go').href='https://www.google.com/maps/dir/?api=1&destination='+n.lat+','+n.lon+'&travelmode=driving';
+    c.hidden=false;
+  }
+  $('ncard').addEventListener('click',async function(e){
+    var b=e.target.closest('button[data-a]');if(!b||!curNote)return;
+    if(b.dataset.a==='x'){$('ncard').hidden=true;curNote=null;return;}
+    if(b.dataset.a==='ok'){
+      b.disabled=true;var n=curNote;
+      var r=await sbc.from('km_notes').update({status:'done'}).eq('cm_no',n.cm_no).select('cm_no');
+      b.disabled=false;
+      if(r.error||!r.data||!r.data.length){msg('تعذّر تسجيل المعالجة. تأكد من تسجيل الدخول والاتصال.');return;}
+      NOTES=NOTES.filter(function(x){return x.cm_no!==n.cm_no;});
+      $('nbtn').textContent='الملاحظات ('+NOTES.length+')';
+      $('ncard').hidden=true;curNote=null;drawNotes();
+      notify('✔ تمت معالجة الملاحظة '+n.cm_no,false);
+    }
+  });
+  $('nbtn').addEventListener('click',function(){notesOn=!notesOn;$('nbtn').classList.toggle('on',notesOn);if(!notesOn){$('ncard').hidden=true;curNote=null;}drawNotes();});
+  function nearestNote(p){
+    var best=null,bd=1e12;
+    NOTES.forEach(function(n){var d=dist2(p,{lat:n.lat,lon:n.lon});if(d<bd){bd=d;best=n;}});
+    return best?{n:best,d:bd}:null;
   }
 
   // ---------------- نطاقات العقود ----------------
@@ -168,7 +230,7 @@
     var all=[];S.lines.forEach(function(l){l.p.forEach(function(q,i){if(i%20===0)all.push(q);});});
     S.rows.forEach(function(r,i){if(i%10===0)all.push([r.lat,r.lon]);});
     if(all.length)map.fitBounds(L.latLngBounds(all),{padding:[20,20]});
-    drawMarkers();
+    drawMarkers();drawNotes();
   }
   function setFollow(on){follow=on;$('fol').classList.toggle('on',on);}
   $('fol').addEventListener('click',function(){setFollow(!follow);if(follow&&last)centerOn(last.lat,last.lon);});
@@ -182,7 +244,7 @@
   function calcSnaps(){snaps=[64,Math.round(vh()*0.30),Math.round(vh()*0.78)];}
   function applySheet(h,final){
     sheet.style.height=h+'px';
-    if(final){$('map').style.bottom=h+'px';$('edge').style.bottom=h+'px';if(map)setTimeout(function(){map.invalidateSize();},200);}
+    if(final){$('map').style.bottom=h+'px';$('edge').style.bottom=h+'px';$('mbtns').style.bottom=(h+12)+'px';$('ncard').style.bottom=(h+12)+'px';if(map)setTimeout(function(){map.invalidateSize();},200);}
   }
   var drag=null,moved=false;
   grip.addEventListener('pointerdown',function(e){moved=false;drag={y:e.clientY,h:sheet.offsetHeight};grip.setPointerCapture(e.pointerId);sheet.classList.add('drag');});
@@ -239,6 +301,7 @@
     $('rAcc').textContent=Math.round(p.acc)+' م';
     $('rSpd').textContent=p.spd!=null&&!isNaN(p.spd)?Math.round(p.spd*3.6)+' كم/س':'—';
     $('rMode').textContent=MODES[mode].label;
+    var nn=nearestNote(p);$('rNote').textContent=nn?nn.n.cm_no+' · '+fmtD(nn.d):(NOTES.length?'—':'لا توجد');
     var outside=S.zones.length>0&&!zn.length;
     $('edge').hidden=!outside;
     if(outside)$('edgeTxt').textContent='خارج نطاق '+(/^\s*عقد/.test(nearest)?nearest:'عقد '+nearest);
@@ -281,5 +344,5 @@
     if(!S.rows.length&&!S.lines.length)msg('لا توجد علامات أو مسارات محفوظة. افتح الصفحة الرئيسية وارفع الملفات.');
     start();
   });
-  window.KMTrack={_S:S,_process:process,_checkZones:checkZones,_locate:locate};
+  window.KMTrack={openCard:openCard,NOTES:function(){return NOTES},drawNotes:drawNotes,_S:S,_process:process,_checkZones:checkZones,_locate:locate};
 })();

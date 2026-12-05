@@ -22,7 +22,7 @@
     d.forEach(function(x){h+='<button type="button" class="wtab'+(x[0]===t?' on':'')+'" data-t="'+x[0]+'">'+x[1]+'</button>';});
     $('sTabs').innerHTML=h;$('sTabs').hidden=d.length<2;
     [].forEach.call(document.querySelectorAll('#routesModal [data-pane]'),function(p){p.hidden=p.dataset.pane!==t;});
-    if(t==='files')renderRoads();
+    if(t==='files'){renderRoads();if(window.KMNotes)KMNotes.render();}
     if(t==='usr')loadUsers();
     if(t==='gen')renderGen();
   }
