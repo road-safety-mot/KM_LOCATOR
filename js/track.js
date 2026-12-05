@@ -34,7 +34,7 @@
     S.rows=[];S.lines=[];
     S.sources.forEach(function(s,si){
       srcRows(s).forEach(function(r){S.rows.push(r);});
-      (s.lines||[]).forEach(function(l){S.lines.push({n:l.n,p:l.p,col:PALETTE[(si+3)%PALETTE.length]});});
+      (s.lines||[]).forEach(function(l){S.lines.push({n:l.n,p:l.p,col:PALETTE[(si+3)%PALETTE.length],zn:String(s.name||'').replace(/\.(kmz|kml|xlsx|xls|csv)$/i,'').trim()});});
     });
     S.groups=buildGroups(S.rows);
     Object.keys(S.groups).forEach(function(k){
@@ -120,28 +120,42 @@
       :[L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:'© OpenStreetMap © CARTO'})];
     tile.forEach(function(t){t.addTo(map);if(t.bringToBack)t.bringToBack();});
   }
+  var disp='both';try{var sd=localStorage.getItem('kmtrack.disp');if(sd==='mk'||sd==='zn'||sd==='both')disp=sd;}catch(e){}
+  function showMk(){return disp==='mk'||disp==='both';}
+  function showZn(){return disp==='zn'||disp==='both';}
   function drawLines(){
     if(linesLayer)map.removeLayer(linesLayer);
     linesLayer=L.layerGroup().addTo(map);
+    if(!showZn())return;
     var rend=L.canvas({padding:0.3});
     S.lines.forEach(function(l){
       var p=l.p,step=Math.max(1,Math.ceil(p.length/1500));
       var q=p.filter(function(_,i){return i%step===0||i===p.length-1;});
-      L.polyline(q,{color:l.col,weight:4,opacity:.75,renderer:rend}).addTo(linesLayer);
+      L.polyline(q,{color:l.col,weight:18,opacity:.18,lineCap:'round',renderer:rend,interactive:false}).addTo(linesLayer);
+      var pl=L.polyline(q,{color:l.col,weight:4,opacity:.9,renderer:rend}).addTo(linesLayer);
+      if(l.zn)pl.bindTooltip('نطاق: '+l.zn,{sticky:true});
     });
   }
   function drawMarkers(){
     if(!map||!markerLayer)return;
     markerLayer.clearLayers();
-    var z=map.getZoom();if(z<14||!S.rows.length)return;
-    var b=map.getBounds().pad(0.1),k=0;
-    for(var i=0;i<S.rows.length&&k<250;i++){
-      var r=S.rows[i];if(!b.contains([r.lat,r.lon]))continue;k++;
-      var m=L.circleMarker([r.lat,r.lon],{radius:4,color:'#0f172a',weight:1,fillColor:'#facc15',fillOpacity:1});
-      if(z>=16)m.bindTooltip(fmtChain(r.v).main,{permanent:true,direction:'top',offset:[0,-4],opacity:.85});
+    if(!showMk()||!S.rows.length)return;
+    var z=map.getZoom(),b=map.getBounds().pad(0.1),vis=[];
+    for(var i=0;i<S.rows.length;i++){var r=S.rows[i];if(b.contains([r.lat,r.lon]))vis.push(r);}
+    var step=Math.max(1,Math.ceil(vis.length/300));
+    vis.forEach(function(r,i){
+      if(i%step)return;
+      var m=L.circleMarker([r.lat,r.lon],{radius:z>=14?5:4,color:'#0f172a',weight:1,fillColor:'#facc15',fillOpacity:1});
+      if(z>=15&&step===1)m.bindTooltip(fmtChain(r.v).main,{permanent:true,direction:'top',offset:[0,-4],opacity:.9});
       m.addTo(markerLayer);
-    }
+    });
   }
+  function setDisp(d){
+    disp=d;try{localStorage.setItem('kmtrack.disp',d);}catch(e){}
+    [].forEach.call(document.querySelectorAll('#disp button'),function(b){b.classList.toggle('on',b.dataset.d===d);});
+    if(map){drawLines();drawMarkers();}
+  }
+  $('disp').addEventListener('click',function(e){var b=e.target.closest('button[data-d]');if(b)setDisp(b.dataset.d);});
   function initMap(){
     map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([28.39,36.57],12);
     L.control.zoom({position:'topleft'}).addTo(map);
@@ -251,6 +265,7 @@
   window.addEventListener('pagehide',function(){stop();});
 
   // ---------------- التشغيل ----------------
+  [].forEach.call(document.querySelectorAll('#disp button'),function(b){b.classList.toggle('on',b.dataset.d===disp);});
   $('mode').value=mode;$('rMode').textContent=MODES[mode].label;
   calcSnaps();applySheet(snaps[1],true);
   loadData().then(function(){

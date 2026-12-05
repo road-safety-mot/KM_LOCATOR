@@ -26,3 +26,6 @@
 .chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:800;background:#e2e8f0}
 .chip.in{background:#d1fae5;color:#065f46}
 .leaflet-container{font-family:inherit}
+#disp{position:fixed;top:56px;right:10px;z-index:1100;display:flex;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(15,23,42,.3);overflow:hidden}
+#disp button{border:0;background:#fff;font:inherit;font-size:.78rem;font-weight:800;padding:8px 11px;color:#334155}
+#disp button.on{background:var(--g);color:#fff}
