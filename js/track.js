@@ -145,8 +145,8 @@
     var step=Math.max(1,Math.ceil(vis.length/300));
     vis.forEach(function(r,i){
       if(i%step)return;
-      var m=L.circleMarker([r.lat,r.lon],{radius:z>=14?5:4,color:'#0f172a',weight:1,fillColor:'#facc15',fillOpacity:1});
-      if(z>=15&&step===1)m.bindTooltip(fmtChain(r.v).main,{permanent:true,direction:'top',offset:[0,-4],opacity:.9});
+      var m=L.circleMarker([r.lat,r.lon],{radius:z>=15?3.5:3,color:'#0f172a',weight:1,fillColor:'#facc15',fillOpacity:1});
+      if(z>=16&&step===1)m.bindTooltip(fmtChain(r.v).main,{permanent:true,direction:'top',offset:[0,-3],opacity:.85});
       m.addTo(markerLayer);
     });
   }
@@ -232,9 +232,12 @@
     if(follow)map.setView([p.lat,p.lon],map.getZoom(),{animate:false});
     var zn=checkZones(p.lat,p.lon);
     $('rZone').textContent=zn.length?zn.join('، '):'خارج النطاق';
+    var zv=$('rZone');zv.className='zv '+(S.zones.length?(zn.length?'in':'out'):'');if(S.zones.length&&!zn.length)zv.textContent='خارج النطاق';
     $('rAcc').textContent=Math.round(p.acc)+' م';
     $('rSpd').textContent=p.spd!=null&&!isNaN(p.spd)?Math.round(p.spd*3.6)+' كم/س':'—';
     $('rMode').textContent=MODES[mode].label;
+    var outside=S.zones.length>0&&!zn.length;
+    if(outside){['rRoad','rKm','rDir','rDist'].forEach(function(id){$(id).textContent='—';});$('rName').textContent='';$('rWarn').hidden=true;return;}   // خارج النطاق: لا تحديث للعلامات
     var info=S.rows.length?locate(p.lat,p.lon,hd):null,w=[];
     if(info){
       var f=fmtChain(info.K),nm=S.names[nz(info.g.road)]||info.a.name||info.b.name||'';
