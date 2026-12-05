@@ -29,8 +29,20 @@
       cls:col(h,/تصنيف|classification|category/,/وصف/),
       sd:col(h,/بداية|بدء|start/),ed:col(h,/نهاية|انتهاء|end/),
       x:col(h,/^x$|^lon|longitude|خطالطول|إحداثيx|احداثيx/),y:col(h,/^y$|^lat|latitude|خطالعرض|إحداثيy|احداثيy/)};
+    function tok(re){for(var i=0;i<raw.length;i++){if(re.test(raw[i]))return i;}return -1;}
+    if(c.x<0)c.x=tok(/(^|[^a-z])x([^a-z]|$)|شرق|east|lon/i);
+    if(c.y<0)c.y=tok(/(^|[^a-z])y([^a-z]|$)|شمال|north|lat/i);
+    if((c.x<0||c.y<0)&&rows.length>1){
+      var fx=-1,fy=-1;
+      for(var j=0;j<raw.length;j++){
+        var ok=0,tot=0,lo=0,la=0;
+        rows.slice(1,40).forEach(function(r){var v=num(r[j]);if(v==null)return;tot++;if(v>=34&&v<=56)lo++;if(v>=16&&v<=33)la++;});
+        if(tot&&lo===tot&&fx<0)fx=j;else if(tot&&la===tot&&fy<0)fy=j;
+      }
+      if(c.x<0)c.x=fx;if(c.y<0)c.y=fy;
+    }
     if(c.cm<0)return {items:[],err:'لم أجد عمود «رقم الصيانة التصحيحية». تأكد من عنوان العمود.'};
-    if(c.x<0||c.y<0)return {items:[],err:'لم أجد عمودي الإحداثيات X و Y.'};
+    if(c.x<0||c.y<0)return {items:[],err:'لم أجد عمودي الإحداثيات X و Y. الأعمدة التي قرأتها: '+raw.filter(Boolean).join(' | ')};
     var used={};Object.keys(c).forEach(function(k){if(c[k]>=0)used[c[k]]=1;});
     var out={};
     rows.slice(1).forEach(function(r){
