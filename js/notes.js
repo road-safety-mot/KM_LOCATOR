@@ -170,5 +170,6 @@
     if(r&&r.error){msg('تعذّر التنفيذ: '+r.error.message,'err');return;}
     await render();msg('✔ تم.','ok');
   });
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.wtab[data-t=files]'))setTimeout(function(){render();},150);});
   window.KMNotes={render:render,_parseNotes:parseNotes,_parseScopes:parseScopes};
 })();
